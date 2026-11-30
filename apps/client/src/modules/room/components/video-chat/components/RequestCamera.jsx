@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const useDummyFeed = new URLSearchParams(window.location.search).has('useDummyVideoFeed');
+const useDummyFeed = new URLSearchParams(window.location.search).has("useDummyVideoFeed");
 
 async function getDummyVideoStream() {
-  const video = document.createElement('video');
+  const video = document.createElement("video");
   video.src = `${import.meta.env.BASE_URL}dummy-video.mp4`;
   video.loop = true;
   video.muted = true;
   video.playsInline = true;
 
   await new Promise((resolve, reject) => {
-    video.addEventListener('canplay', resolve, { once: true });
-    video.addEventListener('error', reject, { once: true });
+    video.addEventListener("canplay", resolve, { once: true });
+    video.addEventListener("error", reject, { once: true });
     video.play().catch(reject);
   });
 
@@ -27,22 +27,14 @@ async function getDummyVideoStream() {
     audioTrack._audioCtx = audioCtx;
   }
 
-  const stream = new MediaStream([
-    ...capturedStream.getVideoTracks(),
-    audioTrack,
-  ]);
+  const stream = new MediaStream([...capturedStream.getVideoTracks(), audioTrack]);
 
   stream._sourceVideo = video;
 
   return stream;
 }
 
-function RequestCamera({
-  onJoin,
-  membersInCall,
-  isLoading,
-  error
-}) {
+function RequestCamera({ onJoin, membersInCall, isLoading, error }) {
   const [streamState, setStreamState] = useState({
     error: null,
     streamLoaded: false,
@@ -68,19 +60,19 @@ function RequestCamera({
             },
             video: {
               width: { ideal: 1980 },
-              height: { ideal: 1080 }
-            }
+              height: { ideal: 1080 },
+            },
           });
 
       videoRef.current.srcObject = videoStream;
-      setStreamState(prev => ({
+      setStreamState((prev) => ({
         ...prev,
         streamLoaded: true,
       }));
       // Pass the stream to the parent via onJoin callback
       // This will be handled when user clicks Join
     } catch (error) {
-      setStreamState(prev => ({
+      setStreamState((prev) => ({
         ...prev,
         error: error instanceof Error ? error.message : "Something went wrong.",
       }));
@@ -140,8 +132,9 @@ function RequestCamera({
                   autoPlay
                   playsInline
                   muted
-                  className={`${!streamState.streamLoaded || !videoEnabled ? "hidden" : "block"
-                    } w-full aspect-video rounded-xl object-cover shadow-lg`}
+                  className={`${
+                    !streamState.streamLoaded || !videoEnabled ? "hidden" : "block"
+                  } w-full aspect-video rounded-xl object-cover shadow-lg`}
                 >
                   Your browser does not support the video element.
                 </video>
@@ -151,20 +144,22 @@ function RequestCamera({
               <div className="flex justify-center gap-4 mb-4">
                 <button
                   onClick={() => setVideoEnabled(!videoEnabled)}
-                  className={`p-3 rounded-full transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105 ${videoEnabled
-                    ? "bg-indigo-600 hover:bg-indigo-700 text-white"
-                    : "bg-red-600 hover:bg-red-700 text-white"
-                    }`}
+                  className={`p-3 rounded-full transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105 ${
+                    videoEnabled
+                      ? "bg-indigo-600 hover:bg-indigo-700 text-white"
+                      : "bg-red-600 hover:bg-red-700 text-white"
+                  }`}
                   title={videoEnabled ? "Disable video" : "Enable video"}
                 >
                   <span className="text-lg">{videoEnabled ? "📹" : "📷"}</span>
                 </button>
                 <button
                   onClick={() => setAudioEnabled(!audioEnabled)}
-                  className={`p-3 rounded-full transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105 ${audioEnabled
-                    ? "bg-indigo-600 hover:bg-indigo-700 text-white"
-                    : "bg-red-600 hover:bg-red-700 text-white"
-                    }`}
+                  className={`p-3 rounded-full transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105 ${
+                    audioEnabled
+                      ? "bg-indigo-600 hover:bg-indigo-700 text-white"
+                      : "bg-red-600 hover:bg-red-700 text-white"
+                  }`}
                   title={audioEnabled ? "Disable audio" : "Enable audio"}
                 >
                   <span className="text-lg">{audioEnabled ? "🎤" : "🔇"}</span>
@@ -199,7 +194,7 @@ function RequestCamera({
                 <div className="w-20 h-20 bg-gradient-to-br from-indigo-600 to-violet-700 rounded-full flex items-center justify-center mx-auto mb-4">
                   <span className="text-3xl text-white">🎥</span>
                 </div>
-                <h2 className="text-xl font-bold text-gray-100 mb-2" >Join Conference</h2>
+                <h2 className="text-xl font-bold text-gray-100 mb-2">Join Conference</h2>
                 <div className="flex items-center justify-center gap-2 text-sm text-gray-400">
                   <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
                   <span>
@@ -218,19 +213,24 @@ function RequestCamera({
                 }}
                 id="join-call-btn"
                 disabled={isLoading || !streamState.streamLoaded}
-                className={`group relative w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-semibold py-4 px-6 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-1 ${isLoading ? "opacity-50 cursor-not-allowed" : ""
-                  }`}
+                className={`group relative w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-semibold py-4 px-6 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-1 ${
+                  isLoading ? "opacity-50 cursor-not-allowed" : ""
+                }`}
               >
                 <span className="relative z-10 flex items-center justify-center gap-2">
                   <span>{isLoading ? "Joining..." : "Join Now"}</span>
                   {!isLoading && (
-                    <span className="transform group-hover:translate-x-1 transition-transform duration-200">→</span>
+                    <span className="transform group-hover:translate-x-1 transition-transform duration-200">
+                      →
+                    </span>
                   )}
                 </span>
                 <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 to-violet-600 rounded-xl blur opacity-30 group-hover:opacity-50 transition-opacity"></div>
               </button>
 
-              <p className="text-xs text-gray-500 mt-4">Make sure your camera and microphone are working properly</p>
+              <p className="text-xs text-gray-500 mt-4">
+                Make sure your camera and microphone are working properly
+              </p>
             </div>
           </div>
         </div>

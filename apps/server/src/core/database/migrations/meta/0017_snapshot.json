@@ -49,9 +49,7 @@
         "admins_email_unique": {
           "name": "admins_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       }
     },
@@ -124,12 +122,8 @@
           "name": "api_keys_admin_id_admins_id_fk",
           "tableFrom": "api_keys",
           "tableTo": "admins",
-          "columnsFrom": [
-            "admin_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["admin_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -139,9 +133,7 @@
         "api_keys_value_unique": {
           "name": "api_keys_value_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "value"
-          ]
+          "columns": ["value"]
         }
       }
     },
@@ -236,12 +228,8 @@
           "name": "media_handles_user_id_users_id_fk",
           "tableFrom": "media_handles",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -249,12 +237,8 @@
           "name": "media_handles_session_id_media_sessions_id_fk",
           "tableFrom": "media_handles",
           "tableTo": "media_sessions",
-          "columnsFrom": [
-            "session_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["session_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -262,12 +246,8 @@
           "name": "media_handles_media_room_id_media_rooms_id_fk",
           "tableFrom": "media_handles",
           "tableTo": "media_rooms",
-          "columnsFrom": [
-            "media_room_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["media_room_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -277,9 +257,7 @@
         "media_handles_handle_id_unique": {
           "name": "media_handles_handle_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "handle_id"
-          ]
+          "columns": ["handle_id"]
         }
       }
     },
@@ -320,12 +298,8 @@
           "name": "media_rooms_session_id_media_sessions_id_fk",
           "tableFrom": "media_rooms",
           "tableTo": "media_sessions",
-          "columnsFrom": [
-            "session_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["session_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -335,16 +309,12 @@
         "media_rooms_session_id_unique": {
           "name": "media_rooms_session_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "session_id"
-          ]
+          "columns": ["session_id"]
         },
         "media_rooms_janus_room_id_unique": {
           "name": "media_rooms_janus_room_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "janus_room_id"
-          ]
+          "columns": ["janus_room_id"]
         }
       }
     },
@@ -385,12 +355,8 @@
           "name": "media_sessions_room_id_rooms_id_fk",
           "tableFrom": "media_sessions",
           "tableTo": "rooms",
-          "columnsFrom": [
-            "room_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -400,16 +366,12 @@
         "media_sessions_room_id_unique": {
           "name": "media_sessions_room_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "room_id"
-          ]
+          "columns": ["room_id"]
         },
         "media_sessions_session_id_unique": {
           "name": "media_sessions_session_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "session_id"
-          ]
+          "columns": ["session_id"]
         }
       }
     },
@@ -463,12 +425,8 @@
           "name": "messages_room_id_rooms_id_fk",
           "tableFrom": "messages",
           "tableTo": "rooms",
-          "columnsFrom": [
-            "room_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -476,12 +434,8 @@
           "name": "messages_user_id_users_id_fk",
           "tableFrom": "messages",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -539,12 +493,8 @@
           "name": "pending_transactions_user_id_users_id_fk",
           "tableFrom": "pending_transactions",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -554,9 +504,7 @@
         "pending_transactions_transaction_id_unique": {
           "name": "pending_transactions_transaction_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "transaction_id"
-          ]
+          "columns": ["transaction_id"]
         }
       }
     },
@@ -583,12 +531,8 @@
           "name": "room_host_relation_room_id_rooms_id_fk",
           "tableFrom": "room_host_relation",
           "tableTo": "rooms",
-          "columnsFrom": [
-            "room_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -596,12 +540,8 @@
           "name": "room_host_relation_host_id_users_id_fk",
           "tableFrom": "room_host_relation",
           "tableTo": "users",
-          "columnsFrom": [
-            "host_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["host_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -673,12 +613,8 @@
           "name": "rooms_api_key_id_api_keys_id_fk",
           "tableFrom": "rooms",
           "tableTo": "api_keys",
-          "columnsFrom": [
-            "api_key_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["api_key_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -744,12 +680,8 @@
           "name": "users_room_id_rooms_id_fk",
           "tableFrom": "users",
           "tableTo": "rooms",
-          "columnsFrom": [
-            "room_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["room_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -762,27 +694,17 @@
     "public.feed_type": {
       "name": "feed_type",
       "schema": "public",
-      "values": [
-        "camera",
-        "screenshare"
-      ]
+      "values": ["camera", "screenshare"]
     },
     "public.media_handle_type": {
       "name": "media_handle_type",
       "schema": "public",
-      "values": [
-        "publisher",
-        "subscriber",
-        "manager"
-      ]
+      "values": ["publisher", "subscriber", "manager"]
     },
     "public.room_type": {
       "name": "room_type",
       "schema": "public",
-      "values": [
-        "one_to_one",
-        "group"
-      ]
+      "values": ["one_to_one", "group"]
     },
     "public.transaction_type": {
       "name": "transaction_type",

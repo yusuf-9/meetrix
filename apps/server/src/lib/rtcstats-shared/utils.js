@@ -7,12 +7,13 @@
  * @returns {Object} object with the entries of the map.
  */
 export function map2obj(m) {
-    if (!m.entries) {
-        return m;
-    }
-    return [...m.entries()].reduce((o, [k, v]) => {
-        o[k] = v; return o;
-    }, {});
+  if (!m.entries) {
+    return m;
+  }
+  return [...m.entries()].reduce((o, [k, v]) => {
+    o[k] = v;
+    return o;
+  }, {});
 }
 
 /**
@@ -25,7 +26,7 @@ export function map2obj(m) {
  * @returns {String[]} - serialized representation.
  */
 export function dumpTrackWithStreams(track, ...streams) {
-    return [track.kind, track.id, track.label, ...streams.map(s => s.id)];
+  return [track.kind, track.id, track.label, ...streams.map((s) => s.id)];
 }
 
 /**
@@ -34,12 +35,12 @@ export function dumpTrackWithStreams(track, ...streams) {
  * @returns {Object} - representation of the track with streams.
  */
 export function parseTrackWithStreams(serialized) {
-    return {
-        kind: serialized[0],
-        id: serialized[1],
-        label: serialized[2],
-        streams: serialized.slice(3),
-    };
+  return {
+    kind: serialized[0],
+    id: serialized[1],
+    label: serialized[2],
+    streams: serialized.slice(3),
+  };
 }
 
 /**
@@ -52,23 +53,22 @@ export function parseTrackWithStreams(serialized) {
  * @returns {Object} - serializable RTCConfiguration.
  */
 export function copyAndSanitizeConfig(config) {
-    if (!config) {
-        return undefined;
-    }
-    const sanitizedConfig = JSON.parse(JSON.stringify(config)); // deepcopy
-    // Remove TURN server credentials.
-    if (sanitizedConfig && sanitizedConfig.iceServers) {
-        sanitizedConfig.iceServers.forEach((server) => {
-            delete server.credential;
-        });
-    }
-    // Serialize certificates.
-    if (config.certificates) {
-        sanitizedConfig.certificates = config.certificates.map(cert => ({
-            expires: cert.expires,
-            fingerprints: cert.getFingerprints(),
-        }));
-    }
-    return sanitizedConfig;
+  if (!config) {
+    return undefined;
+  }
+  const sanitizedConfig = JSON.parse(JSON.stringify(config)); // deepcopy
+  // Remove TURN server credentials.
+  if (sanitizedConfig && sanitizedConfig.iceServers) {
+    sanitizedConfig.iceServers.forEach((server) => {
+      delete server.credential;
+    });
+  }
+  // Serialize certificates.
+  if (config.certificates) {
+    sanitizedConfig.certificates = config.certificates.map((cert) => ({
+      expires: cert.expires,
+      fingerprints: cert.getFingerprints(),
+    }));
+  }
+  return sanitizedConfig;
 }
-

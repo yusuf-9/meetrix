@@ -20,14 +20,10 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "ping"
-            ]
+            "enum": ["ping"]
           }
         },
-        "required": [
-          "type"
-        ]
+        "required": ["type"]
       },
       "example": {
         "type": "ping"
@@ -40,9 +36,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "send-message"
-            ]
+            "enum": ["send-message"]
           },
           "data": {
             "type": "string",
@@ -51,10 +45,7 @@
             "description": "Message content (1-1000 characters)"
           }
         },
-        "required": [
-          "type",
-          "data"
-        ]
+        "required": ["type", "data"]
       },
       "example": {
         "type": "send-message",
@@ -68,19 +59,14 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "join-conference-as-publisher"
-            ]
+            "enum": ["join-conference-as-publisher"]
           },
           "data": {
             "type": "object",
             "properties": {
               "feedType": {
                 "type": "string",
-                "enum": [
-                  "camera",
-                  "screenshare"
-                ],
+                "enum": ["camera", "screenshare"],
                 "description": "Type of feed to publish (defaults to 'camera')"
               },
               "audio": {
@@ -99,20 +85,14 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "enum": [
-                    "h",
-                    "m",
-                    "l"
-                  ]
+                  "enum": ["h", "m", "l"]
                 },
                 "description": "Simulcast resolutions to publish (requires simulcast: true)"
               }
             }
           }
         },
-        "required": [
-          "type"
-        ]
+        "required": ["type"]
       },
       "example": {
         "type": "join-conference-as-publisher",
@@ -121,11 +101,7 @@
           "audio": true,
           "video": true,
           "simulcast": true,
-          "resolutions": [
-            "h",
-            "m",
-            "l"
-          ]
+          "resolutions": ["h", "m", "l"]
         }
       }
     },
@@ -136,9 +112,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "subscribe-to-user-feed"
-            ]
+            "enum": ["subscribe-to-user-feed"]
           },
           "data": {
             "type": "object",
@@ -149,23 +123,14 @@
               },
               "resolution": {
                 "type": "string",
-                "enum": [
-                  "h",
-                  "m",
-                  "l"
-                ],
+                "enum": ["h", "m", "l"],
                 "description": "Preferred resolution quality (only for simulcast-enabled feeds)"
               }
             },
-            "required": [
-              "feedId"
-            ]
+            "required": ["feedId"]
           }
         },
-        "required": [
-          "type",
-          "data"
-        ]
+        "required": ["type", "data"]
       },
       "example": {
         "type": "subscribe-to-user-feed",
@@ -182,9 +147,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "toggle-media-stream"
-            ]
+            "enum": ["toggle-media-stream"]
           },
           "data": {
             "type": "object",
@@ -202,17 +165,10 @@
                 "description": "Audio enabled state"
               }
             },
-            "required": [
-              "feedId",
-              "video",
-              "audio"
-            ]
+            "required": ["feedId", "video", "audio"]
           }
         },
-        "required": [
-          "type",
-          "data"
-        ]
+        "required": ["type", "data"]
       },
       "example": {
         "type": "toggle-media-stream",
@@ -230,9 +186,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "send-ice-candidates"
-            ]
+            "enum": ["send-ice-candidates"]
           },
           "data": {
             "type": "object",
@@ -252,10 +206,7 @@
             }
           }
         },
-        "required": [
-          "type",
-          "data"
-        ]
+        "required": ["type", "data"]
       },
       "example": {
         "type": "send-ice-candidates",
@@ -273,9 +224,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "raise-hand"
-            ]
+            "enum": ["raise-hand"]
           },
           "data": {
             "type": "object",
@@ -285,15 +234,10 @@
                 "description": "Feed ID to raise hand for"
               }
             },
-            "required": [
-              "feedId"
-            ]
+            "required": ["feedId"]
           }
         },
-        "required": [
-          "type",
-          "data"
-        ]
+        "required": ["type", "data"]
       },
       "example": {
         "type": "raise-hand",
@@ -309,9 +253,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "lower-hand"
-            ]
+            "enum": ["lower-hand"]
           },
           "data": {
             "type": "object",
@@ -321,15 +263,10 @@
                 "description": "Feed ID to lower hand for"
               }
             },
-            "required": [
-              "feedId"
-            ]
+            "required": ["feedId"]
           }
         },
-        "required": [
-          "type",
-          "data"
-        ]
+        "required": ["type", "data"]
       },
       "example": {
         "type": "lower-hand",
@@ -345,9 +282,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "moderate-feed"
-            ]
+            "enum": ["moderate-feed"]
           },
           "data": {
             "type": "object",
@@ -357,15 +292,10 @@
                 "description": "Feed ID to moderate"
               }
             },
-            "required": [
-              "feedId"
-            ]
+            "required": ["feedId"]
           }
         },
-        "required": [
-          "type",
-          "data"
-        ]
+        "required": ["type", "data"]
       },
       "example": {
         "type": "moderate-feed",
@@ -381,9 +311,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "configure-feed"
-            ]
+            "enum": ["configure-feed"]
           },
           "data": {
             "type": "object",
@@ -400,36 +328,22 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "enum": [
-                    "h",
-                    "m",
-                    "l"
-                  ]
+                  "enum": ["h", "m", "l"]
                 },
                 "description": "Simulcast resolutions to publish (required when simulcast: true)"
               }
             },
-            "required": [
-              "feedId",
-              "simulcast"
-            ]
+            "required": ["feedId", "simulcast"]
           }
         },
-        "required": [
-          "type",
-          "data"
-        ]
+        "required": ["type", "data"]
       },
       "example": {
         "type": "configure-feed",
         "data": {
           "feedId": 123456,
           "simulcast": true,
-          "resolutions": [
-            "h",
-            "m",
-            "l"
-          ]
+          "resolutions": ["h", "m", "l"]
         }
       }
     },
@@ -440,9 +354,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "configure-feed-subscription"
-            ]
+            "enum": ["configure-feed-subscription"]
           },
           "data": {
             "type": "object",
@@ -453,24 +365,14 @@
               },
               "resolution": {
                 "type": "string",
-                "enum": [
-                  "h",
-                  "m",
-                  "l"
-                ],
+                "enum": ["h", "m", "l"],
                 "description": "Preferred resolution quality"
               }
             },
-            "required": [
-              "feedId",
-              "resolution"
-            ]
+            "required": ["feedId", "resolution"]
           }
         },
-        "required": [
-          "type",
-          "data"
-        ]
+        "required": ["type", "data"]
       },
       "example": {
         "type": "configure-feed-subscription",
@@ -489,9 +391,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "connected"
-            ]
+            "enum": ["connected"]
           },
           "data": {
             "type": "object",
@@ -541,9 +441,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "pong"
-            ]
+            "enum": ["pong"]
           }
         }
       },
@@ -558,9 +456,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "message-sent"
-            ]
+            "enum": ["message-sent"]
           },
           "data": {
             "type": "object",
@@ -598,9 +494,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "message-received"
-            ]
+            "enum": ["message-received"]
           },
           "data": {
             "type": "object",
@@ -638,9 +532,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "user-connected"
-            ]
+            "enum": ["user-connected"]
           },
           "data": {
             "type": "object",
@@ -690,9 +582,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "user-disconnected"
-            ]
+            "enum": ["user-disconnected"]
           },
           "data": {
             "type": "string",
@@ -712,9 +602,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "error"
-            ]
+            "enum": ["error"]
           },
           "error": {
             "type": "string",
@@ -734,9 +622,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "feed-configured"
-            ]
+            "enum": ["feed-configured"]
           },
           "data": {
             "type": "object",
@@ -753,11 +639,7 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "enum": [
-                    "h",
-                    "m",
-                    "l"
-                  ]
+                  "enum": ["h", "m", "l"]
                 },
                 "description": "Current simulcast resolutions (null if simulcast disabled)"
               }
@@ -770,11 +652,7 @@
         "data": {
           "feedId": 123456,
           "simulcast": true,
-          "resolutions": [
-            "h",
-            "m",
-            "l"
-          ]
+          "resolutions": ["h", "m", "l"]
         }
       }
     },
@@ -785,9 +663,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "feed-subscription-configured"
-            ]
+            "enum": ["feed-subscription-configured"]
           },
           "data": {
             "type": "object",
@@ -798,11 +674,7 @@
               },
               "resolution": {
                 "type": "string",
-                "enum": [
-                  "h",
-                  "m",
-                  "l"
-                ],
+                "enum": ["h", "m", "l"],
                 "description": "Current resolution preference"
               }
             }
@@ -824,9 +696,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "publisher-configured-feed"
-            ]
+            "enum": ["publisher-configured-feed"]
           },
           "data": {
             "type": "object",
@@ -847,11 +717,7 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "enum": [
-                    "h",
-                    "m",
-                    "l"
-                  ]
+                  "enum": ["h", "m", "l"]
                 },
                 "description": "Current simulcast resolutions (null if simulcast disabled)"
               }
@@ -865,10 +731,7 @@
           "feedId": 123456,
           "userId": "user-789",
           "simulcast": true,
-          "resolutions": [
-            "h",
-            "m"
-          ]
+          "resolutions": ["h", "m"]
         }
       }
     },
@@ -879,9 +742,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "feed-moderated"
-            ]
+            "enum": ["feed-moderated"]
           },
           "data": {
             "type": "object",
@@ -913,9 +774,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "moderation-success"
-            ]
+            "enum": ["moderation-success"]
           },
           "data": {
             "type": "object",
@@ -942,9 +801,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": [
-              "feed-moderated-by-host"
-            ]
+            "enum": ["feed-moderated-by-host"]
           },
           "data": {
             "type": "object",
@@ -989,11 +846,7 @@
       "Invalid credentials",
       "Connection failed"
     ],
-    "message": [
-      "Unknown message type",
-      "User not found",
-      "Socket error occurred"
-    ]
+    "message": ["Unknown message type", "User not found", "Socket error occurred"]
   },
   "dataTypes": {
     "User": {

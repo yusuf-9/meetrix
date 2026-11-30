@@ -12,27 +12,27 @@ const Notification = ({ notification, onRemove }) => {
 
   const getNotificationIcon = (type) => {
     switch (type) {
-      case 'moderation':
-        return '🔨';
-      case 'screenshot':
-        return '📸';
-      case 'warning':
-        return '⚠️';
+      case "moderation":
+        return "🔨";
+      case "screenshot":
+        return "📸";
+      case "warning":
+        return "⚠️";
       default:
-        return 'ℹ️';
+        return "ℹ️";
     }
   };
 
   const getNotificationColor = (type) => {
     switch (type) {
-      case 'moderation':
-        return 'bg-red-600 border-red-500';
-      case 'screenshot':
-        return 'bg-blue-600 border-blue-500';
-      case 'warning':
-        return 'bg-yellow-600 border-yellow-500';
+      case "moderation":
+        return "bg-red-600 border-red-500";
+      case "screenshot":
+        return "bg-blue-600 border-blue-500";
+      case "warning":
+        return "bg-yellow-600 border-yellow-500";
       default:
-        return 'bg-slate-600 border-slate-500';
+        return "bg-slate-600 border-slate-500";
     }
   };
 
@@ -52,7 +52,12 @@ const Notification = ({ notification, onRemove }) => {
         className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-white/20 transition-colors"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M6 18L18 6M6 6l12 12"
+          />
         </svg>
       </button>
     </div>
@@ -71,7 +76,7 @@ const Notifications = () => {
           onRemove={removeNotification}
         />
       ))}
-      
+
       <style jsx>{`
         @keyframes slide-in {
           from {
@@ -83,7 +88,7 @@ const Notifications = () => {
             opacity: 1;
           }
         }
-        
+
         .animate-slide-in {
           animation: slide-in 0.3s ease-out;
         }

@@ -58,12 +58,12 @@ export default class HealthRouter {
         serverId: this.serverId,
         timestamp: new Date().toISOString(),
         uptime: process.uptime(),
-        environment: process.env.NODE_ENV || "development"
+        environment: process.env.NODE_ENV || "development",
       };
 
       res.status(200).json({
         message: "Health check successful",
-        data: healthData
+        data: healthData,
       });
     } catch (error) {
       next(error);
@@ -111,7 +111,7 @@ export default class HealthRouter {
   private async getDatabaseHealth(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const isConnected = await this.dbService.testConnection();
-      
+
       if (!isConnected) {
         throw new CustomError(500, "Database connection failed");
       }
@@ -120,12 +120,12 @@ export default class HealthRouter {
         status: "healthy",
         database: "connected",
         serverId: this.serverId,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       };
 
       res.status(200).json({
         message: "Database health check successful",
-        data: healthData
+        data: healthData,
       });
     } catch (error) {
       if (error instanceof CustomError) {
@@ -164,9 +164,7 @@ export default class HealthRouter {
    */
   private async getDetailedHealth(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const [dbConnected] = await Promise.allSettled([
-        this.dbService.testConnection()
-      ]);
+      const [dbConnected] = await Promise.allSettled([this.dbService.testConnection()]);
 
       const dbStatus = dbConnected.status === "fulfilled" && dbConnected.value;
       const overallStatus = dbStatus ? "healthy" : "unhealthy";
@@ -186,23 +184,23 @@ export default class HealthRouter {
             status: dbStatus ? "connected" : "disconnected",
             host: process.env.POSTGRES_HOST,
             port: process.env.POSTGRES_PORT,
-            database: process.env.POSTGRES_DB
-          }
+            database: process.env.POSTGRES_DB,
+          },
         },
         system: {
           nodeVersion: process.version,
           platform: process.platform,
           architecture: process.arch,
           memory: {
-            used: Math.round(process.memoryUsage().heapUsed / 1024 / 1024 * 100) / 100,
-            total: Math.round(process.memoryUsage().heapTotal / 1024 / 1024 * 100) / 100
-          }
-        }
+            used: Math.round((process.memoryUsage().heapUsed / 1024 / 1024) * 100) / 100,
+            total: Math.round((process.memoryUsage().heapTotal / 1024 / 1024) * 100) / 100,
+          },
+        },
       };
 
       res.status(200).json({
         message: "Detailed health check successful",
-        data: healthData
+        data: healthData,
       });
     } catch (error) {
       if (error instanceof CustomError) {
@@ -216,4 +214,4 @@ export default class HealthRouter {
   public getRouter(): express.Router {
     return this.router;
   }
-} 
+}

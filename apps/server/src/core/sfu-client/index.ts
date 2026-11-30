@@ -16,7 +16,13 @@ import {
   SfuHandleDetachedEvent,
 } from "./types.js";
 import { JanusEventUnionSchema, VideoroomJoinedEventSchema } from "./schemas.js";
-import { MediaHandle, MediaHandleType, MediaRoom, MediaSession, StandardizedPublisher } from "../database/types.js";
+import {
+  MediaHandle,
+  MediaHandleType,
+  MediaRoom,
+  MediaSession,
+  StandardizedPublisher,
+} from "../database/types.js";
 import SfuManager from "../sfu-manager/index.js";
 import { MediaStreamToggleData, RTCIceCandidateData } from "../ws/schema.js";
 import { mediaHandleTypeEnum } from "../database/schema.js";
@@ -45,7 +51,7 @@ export default class SfuClient {
       uri: string;
     },
     handleSfuEvent: SfuManager["handleSfuEvent"],
-    emitSfuResponse: SfuManager["emitSfuResponse"]
+    emitSfuResponse: SfuManager["emitSfuResponse"],
   ) {
     this.authService = authService;
     this.dbService = dbService;
@@ -81,7 +87,9 @@ export default class SfuClient {
         publisher: rawPublisher.publisher !== false, // Default to true unless explicitly false
         handRaised: handle.handRaised || false,
         simulcastEnabled: handle.simulcastEnabled,
-        simulcastResolutions: handle.simulcastResolutions ? JSON.parse(handle.simulcastResolutions) : null,
+        simulcastResolutions: handle.simulcastResolutions
+          ? JSON.parse(handle.simulcastResolutions)
+          : null,
       };
     } catch (error) {
       console.error(`Error standardizing publisher ${rawPublisher?.id}:`, error);
@@ -94,11 +102,13 @@ export default class SfuClient {
    */
   private async standardizePublishers(rawPublishers: any[]): Promise<StandardizedPublisher[]> {
     const standardizedPublishers = await Promise.all(
-      rawPublishers.map(publisher => this.standardizePublisher(publisher))
+      rawPublishers.map((publisher) => this.standardizePublisher(publisher)),
     );
 
     // Filter out null results
-    return standardizedPublishers.filter(publisher => publisher !== null) as StandardizedPublisher[];
+    return standardizedPublishers.filter(
+      (publisher) => publisher !== null,
+    ) as StandardizedPublisher[];
   }
 
   public async connect() {
@@ -114,27 +124,27 @@ export default class SfuClient {
 
   private async connectWebSocket(): Promise<void> {
     return new Promise((resolve, reject) => {
-      const wsUrl = this.sfuConfig.uri.replace('http://', 'ws://').replace('https://', 'wss://');
+      const wsUrl = this.sfuConfig.uri.replace("http://", "ws://").replace("https://", "wss://");
 
-      this.ws = new WebSocket(wsUrl, 'janus-protocol');
+      this.ws = new WebSocket(wsUrl, "janus-protocol");
 
-      this.ws.on('open', () => {
-        console.log('Connected to Janus WebSocket');
+      this.ws.on("open", () => {
+        console.log("Connected to Janus WebSocket");
         this.startTransactionCleanup();
         resolve();
       });
 
-      this.ws.on('message', (data) => {
+      this.ws.on("message", (data) => {
         try {
           const message = JSON.parse(data.toString());
           this.handleJanusMessage(message);
         } catch (error) {
-          console.error('Error parsing Janus message:', error);
+          console.error("Error parsing Janus message:", error);
         }
       });
 
-      this.ws.on('close', () => {
-        console.log('Janus WebSocket connection closed');
+      this.ws.on("close", () => {
+        console.log("Janus WebSocket connection closed");
         this.ws = null;
 
         // Stop all keep-alive intervals since connection is lost
@@ -142,21 +152,20 @@ export default class SfuClient {
 
         // Attempt to reconnect after 3 seconds
         this.reconnectTimeout = setTimeout(() => {
-          console.log('Attempting to reconnect to Janus...');
+          console.log("Attempting to reconnect to Janus...");
           this.connectWebSocket().catch(console.error);
         }, 3000);
       });
 
-      this.ws.on('error', (error) => {
-        console.error('Janus WebSocket error:', error);
+      this.ws.on("error", (error) => {
+        console.error("Janus WebSocket error:", error);
         reject(error);
       });
     });
   }
 
-
   private handleJanusMessage(message: any) {
-    console.log('Received from Janus:', JSON.stringify(message, null, 2));
+    console.log("Received from Janus:", JSON.stringify(message, null, 2));
 
     // Handle transaction responses
     if (message.transaction && this.pendingTransactions.has(message.transaction)) {
@@ -167,33 +176,39 @@ export default class SfuClient {
     }
 
     switch (message.janus) {
-      case 'ack':
-        console.log('Received ACK from Janus');
+      case "ack":
+        console.log("Received ACK from Janus");
         break;
 
-      case 'error':
-        console.error('Janus error:', message.error);
-        console.error('origin message', message.error);
+      case "error":
+        console.error("Janus error:", message.error);
+        console.error("origin message", message.error);
 
         // Check if this is a session-not-found error and stop keep-alive
-        if (message.error?.code === 458 || message.error?.reason?.includes('session') || message.error?.reason?.includes('Session')) {
+        if (
+          message.error?.code === 458 ||
+          message.error?.reason?.includes("session") ||
+          message.error?.reason?.includes("Session")
+        ) {
           if (message.session_id) {
-            console.log(`Session error detected for session ${message.session_id}, stopping keep-alive`);
+            console.log(
+              `Session error detected for session ${message.session_id}, stopping keep-alive`,
+            );
             this.stopSessionKeepAlive(message.session_id);
           }
         }
         break;
 
-      case 'event':
+      case "event":
         this.handleSfuEvent(message);
         break;
 
-      case 'webrtcup':
+      case "webrtcup":
         this.handleSfuEvent(message);
         break;
 
       default:
-        console.log('Unhandled Janus message type:', message.janus);
+        console.log("Unhandled Janus message type:", message.janus);
     }
   }
 
@@ -223,14 +238,17 @@ export default class SfuClient {
     const message = {
       janus: "keepalive",
       session_id: sessionId,
-      transaction: transaction
+      transaction: transaction,
     };
 
     this.pendingTransactions.set(transaction, {
-      type: 'keepalive',
+      type: "keepalive",
       resolve: (response: any) => {
         if (response.janus === "error") {
-          console.log(`Keep-alive failed for session ${sessionId}, stopping interval:`, response.error);
+          console.log(
+            `Keep-alive failed for session ${sessionId}, stopping interval:`,
+            response.error,
+          );
           this.stopSessionKeepAlive(sessionId);
         } else {
           console.log(`Keep-alive successful for session ${sessionId}`);
@@ -240,7 +258,7 @@ export default class SfuClient {
         console.log(`Keep-alive rejected for session ${sessionId}, stopping interval`);
         this.stopSessionKeepAlive(sessionId);
       },
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
 
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
@@ -284,35 +302,54 @@ export default class SfuClient {
     }
     this.sessionKeepAlives.clear();
     this.activeSessions.clear();
-    console.log('Stopped all session keep-alive intervals');
+    console.log("Stopped all session keep-alive intervals");
   }
 
-  public async joinRoomAsPublisher(userId: string, roomId: string, feedType: "camera" | "screenshare" = "camera", audioEnabled: boolean = true, videoEnabled: boolean = true, simulcastEnabled: boolean = false, simulcastResolutions: ("h" | "m" | "l")[] | null = null) {
+  public async joinRoomAsPublisher(
+    userId: string,
+    roomId: string,
+    feedType: "camera" | "screenshare" = "camera",
+    audioEnabled: boolean = true,
+    videoEnabled: boolean = true,
+    simulcastEnabled: boolean = false,
+    simulcastResolutions: ("h" | "m" | "l")[] | null = null,
+  ) {
     try {
-      console.log("joining room as publisher")
+      console.log("joining room as publisher");
       let session = await this.getExistingSession(roomId);
-      console.log(session ? "session already exists" : "session does not exist")
+      console.log(session ? "session already exists" : "session does not exist");
       if (!session) {
         session = await this.createSession(roomId);
       }
 
       let managerHandle = await this.getExistingManagerHandle(session);
-      console.log(managerHandle ? "manager handle already exists" : "manager handle does not exist")
+      console.log(
+        managerHandle ? "manager handle already exists" : "manager handle does not exist",
+      );
       if (!managerHandle) {
         managerHandle = await this.createManagerHandleForSession(session);
       }
 
       let mediaRoom = await this.getExistingMediaRoom(session, managerHandle.handleId);
-      console.log(mediaRoom ? "media room already exists" : "media room does not exist")
+      console.log(mediaRoom ? "media room already exists" : "media room does not exist");
       if (!mediaRoom) {
         mediaRoom = await this.createRoom(session, managerHandle);
       }
 
-      console.log("creating handle for publisher")
-      const handle = await this.createHandle(userId, session, "publisher", feedType, audioEnabled, videoEnabled, simulcastEnabled, simulcastResolutions);
-      console.log("created handle for publisher", handle.handleId)
+      console.log("creating handle for publisher");
+      const handle = await this.createHandle(
+        userId,
+        session,
+        "publisher",
+        feedType,
+        audioEnabled,
+        videoEnabled,
+        simulcastEnabled,
+        simulcastResolutions,
+      );
+      console.log("created handle for publisher", handle.handleId);
       await this.attachPublisherHandleToRoom(userId, session, handle, mediaRoom);
-      console.log("attached publisher handle to room")
+      console.log("attached publisher handle to room");
     } catch (error) {
       console.error("Error joining room as publisher", error);
       throw error;
@@ -325,7 +362,9 @@ export default class SfuClient {
       return null;
     }
 
-    const sessionExistsInJanus = await this.validateSessionExistenceInSFU(Number(session.sessionId));
+    const sessionExistsInJanus = await this.validateSessionExistenceInSFU(
+      Number(session.sessionId),
+    );
     if (!sessionExistsInJanus) {
       return null;
     }
@@ -334,12 +373,17 @@ export default class SfuClient {
   }
 
   private async getExistingManagerHandle(session: MediaSession) {
-    const managerHandle = await this.dbService.mediaRoomRepository.getManagerHandleOfSession(session.id);
+    const managerHandle = await this.dbService.mediaRoomRepository.getManagerHandleOfSession(
+      session.id,
+    );
     if (!managerHandle) {
       return null;
     }
 
-    const handleExistsInJanus = await this.validateHandleExistenceInSFU(Number(session.sessionId), managerHandle.handleId);
+    const handleExistsInJanus = await this.validateHandleExistenceInSFU(
+      Number(session.sessionId),
+      managerHandle.handleId,
+    );
     if (!handleExistsInJanus) {
       return null;
     }
@@ -347,7 +391,10 @@ export default class SfuClient {
     return managerHandle;
   }
 
-  private async validateHandleExistenceInSFU(sessionId: number, handleId: string): Promise<boolean> {
+  private async validateHandleExistenceInSFU(
+    sessionId: number,
+    handleId: string,
+  ): Promise<boolean> {
     return new Promise((resolve) => {
       try {
         console.log("validating handle existence in SFU");
@@ -365,11 +412,11 @@ export default class SfuClient {
         };
 
         this.pendingTransactions.set(transaction, {
-          type: 'validate_handle',
+          type: "validate_handle",
           resolve: (response: any) => {
-            console.log("validate handle response", response)
+            console.log("validate handle response", response);
             if (response.janus === "error") {
-              console.log("handle does not exist")
+              console.log("handle does not exist");
               resolve(false);
             } else {
               console.log("validated handle existence in SFU", response);
@@ -377,17 +424,17 @@ export default class SfuClient {
             }
           },
           reject: () => resolve(false),
-          timestamp: Date.now()
+          timestamp: Date.now(),
         });
 
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify(message));
-          console.log("sent valiate handle existence request")
+          console.log("sent valiate handle existence request");
         } else {
           resolve(false);
         }
       } catch (error) {
-        console.error('Error checking handle existence in sfu', error);
+        console.error("Error checking handle existence in sfu", error);
         resolve(false);
       }
     });
@@ -407,7 +454,11 @@ export default class SfuClient {
     return mediaRoom;
   }
 
-  private async checkRoomExists(sessionId: string, handleId: string, roomId: number): Promise<boolean> {
+  private async checkRoomExists(
+    sessionId: string,
+    handleId: string,
+    roomId: number,
+  ): Promise<boolean> {
     return new Promise((resolve) => {
       const transaction = this.createTransactionId();
 
@@ -423,12 +474,12 @@ export default class SfuClient {
       };
 
       this.pendingTransactions.set(transaction, {
-        type: 'check_room_exists',
+        type: "check_room_exists",
         resolve: (response: any) => {
           resolve(response?.plugindata?.data?.exists === true);
         },
         reject: () => resolve(false),
-        timestamp: Date.now()
+        timestamp: Date.now(),
       });
 
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
@@ -439,8 +490,18 @@ export default class SfuClient {
     });
   }
 
-  private async getExistingHandle(session: MediaSession, userId: string, feedId: number, type: MediaHandleType) {
-    const handle = await this.dbService.mediaRoomRepository.getHandleByUserAndSession(session.id, userId, feedId, type);
+  private async getExistingHandle(
+    session: MediaSession,
+    userId: string,
+    feedId: number,
+    type: MediaHandleType,
+  ) {
+    const handle = await this.dbService.mediaRoomRepository.getHandleByUserAndSession(
+      session.id,
+      userId,
+      feedId,
+      type,
+    );
     if (!handle) {
       return null;
     }
@@ -454,20 +515,23 @@ export default class SfuClient {
 
       const createSessionMessage = {
         janus: "create",
-        transaction: transaction
+        transaction: transaction,
       };
 
       this.pendingTransactions.set(transaction, {
-        type: 'create_session',
+        type: "create_session",
         resolve: async (response: any) => {
-          if (response.janus !== 'success' || !response.data?.id) {
-            reject(new Error('Failed to create session'));
+          if (response.janus !== "success" || !response.data?.id) {
+            reject(new Error("Failed to create session"));
             return;
           }
 
-          console.log("created session", response.data.id)
+          console.log("created session", response.data.id);
           const sessionId = response.data.id;
-          const mediaSession = await this.dbService.mediaRoomRepository.createMediaSession(roomId, sessionId.toString());
+          const mediaSession = await this.dbService.mediaRoomRepository.createMediaSession(
+            roomId,
+            sessionId.toString(),
+          );
 
           // Start keep-alive interval for this session
           this.startSessionKeepAlive(sessionId);
@@ -475,14 +539,14 @@ export default class SfuClient {
           resolve(mediaSession);
         },
         reject,
-        timestamp: Date.now()
+        timestamp: Date.now(),
       });
 
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify(createSessionMessage));
-        console.log('Sent create session request to Janus for room:', roomId);
+        console.log("Sent create session request to Janus for room:", roomId);
       } else {
-        reject(new Error('WebSocket not connected'));
+        reject(new Error("WebSocket not connected"));
       }
     });
   }
@@ -495,11 +559,11 @@ export default class SfuClient {
         janus: "attach",
         plugin: "janus.plugin.videoroom",
         session_id: Number(session.sessionId),
-        transaction: transaction
+        transaction: transaction,
       };
 
       this.pendingTransactions.set(transaction, {
-        type: 'create_manager_handle',
+        type: "create_manager_handle",
         resolve: async (response: any) => {
           if (response.janus !== "success") {
             reject(new Error("Failed to create handler"));
@@ -515,24 +579,34 @@ export default class SfuClient {
             null,
             "camera",
             false,
-            false
+            false,
           );
 
           resolve(mediaHandle);
         },
         reject,
-        timestamp: Date.now()
+        timestamp: Date.now(),
       });
 
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify(message));
       } else {
-        reject(new Error('WebSocket not connected'));
+        reject(new Error("WebSocket not connected"));
       }
     });
   }
 
-  private async createHandle(userId: string, session: MediaSession, handleType: MediaHandleType, feedType: "camera" | "screenshare" = "camera", audioEnabled: boolean = false, videoEnabled: boolean = false, simulcastEnabled: boolean = false, simulcastResolutions: ("h" | "m" | "l")[] | null = null, subscribedResolution: "h" | "m" | "l" | null = null): Promise<MediaHandle> {
+  private async createHandle(
+    userId: string,
+    session: MediaSession,
+    handleType: MediaHandleType,
+    feedType: "camera" | "screenshare" = "camera",
+    audioEnabled: boolean = false,
+    videoEnabled: boolean = false,
+    simulcastEnabled: boolean = false,
+    simulcastResolutions: ("h" | "m" | "l")[] | null = null,
+    subscribedResolution: "h" | "m" | "l" | null = null,
+  ): Promise<MediaHandle> {
     return new Promise((resolve, reject) => {
       const transaction = this.createTransactionId();
 
@@ -540,11 +614,11 @@ export default class SfuClient {
         janus: "attach",
         plugin: "janus.plugin.videoroom",
         session_id: Number(session.sessionId),
-        transaction: transaction
+        transaction: transaction,
       };
 
       this.pendingTransactions.set(transaction, {
-        type: 'create_handle',
+        type: "create_handle",
         resolve: async (response: any) => {
           if (response.janus !== "success") {
             reject(new Error("Failed to create handler"));
@@ -563,19 +637,19 @@ export default class SfuClient {
             videoEnabled,
             simulcastEnabled,
             simulcastResolutions,
-            subscribedResolution
+            subscribedResolution,
           );
 
           resolve(mediaHandle);
         },
         reject,
-        timestamp: Date.now()
+        timestamp: Date.now(),
       });
 
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify(message));
       } else {
-        reject(new Error('WebSocket not connected'));
+        reject(new Error("WebSocket not connected"));
       }
     });
   }
@@ -593,30 +667,33 @@ export default class SfuClient {
         body: {
           request: "create",
           room: mediaRoomId,
-          publishers: 100
+          publishers: 100,
         },
       };
 
       this.pendingTransactions.set(transaction, {
-        type: 'create_room',
+        type: "create_room",
         resolve: async (response: any) => {
           if (response.janus === "success" && !Boolean(response.plugindata?.data?.error)) {
-            console.log("created room response")
-            const mediaRoom = await this.dbService.mediaRoomRepository.createMediaRoom(session.id, mediaRoomId);
+            console.log("created room response");
+            const mediaRoom = await this.dbService.mediaRoomRepository.createMediaRoom(
+              session.id,
+              mediaRoomId,
+            );
             resolve(mediaRoom);
             return;
           }
-          console.log("failed to create room", response)
-          reject(new Error("failed to create media room in SFU"))
+          console.log("failed to create room", response);
+          reject(new Error("failed to create media room in SFU"));
         },
         reject,
-        timestamp: Date.now()
+        timestamp: Date.now(),
       });
 
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify(message));
       } else {
-        reject(new Error('WebSocket not connected'));
+        reject(new Error("WebSocket not connected"));
       }
     });
   }
@@ -625,12 +702,17 @@ export default class SfuClient {
     userId: string,
     session: MediaSession,
     handle: MediaHandle,
-    mediaRoom: MediaRoom
+    mediaRoom: MediaRoom,
   ) {
     const transaction = this.createTransactionId();
     const publisherId = this.createNumericalId();
 
-    await this.dbService.mediaRoomRepository.createPendingTransaction(userId, "join_as_publisher", transaction, publisherId);
+    await this.dbService.mediaRoomRepository.createPendingTransaction(
+      userId,
+      "join_as_publisher",
+      transaction,
+      publisherId,
+    );
 
     const message = {
       janus: "message",
@@ -655,7 +737,11 @@ export default class SfuClient {
     });
   }
 
-  public async sendOfferForPublishing(userId: string, roomId: string, { feedId, jsep }: { feedId: number; jsep: any }) {
+  public async sendOfferForPublishing(
+    userId: string,
+    roomId: string,
+    { feedId, jsep }: { feedId: number; jsep: any },
+  ) {
     const session = await this.getExistingSession(roomId);
     if (!session) {
       throw new Error("Session not found");
@@ -668,7 +754,12 @@ export default class SfuClient {
 
     const transaction = this.createTransactionId();
 
-    await this.dbService.mediaRoomRepository.createPendingTransaction(userId, "send_offer_for_publishing", transaction, feedId);
+    await this.dbService.mediaRoomRepository.createPendingTransaction(
+      userId,
+      "send_offer_for_publishing",
+      transaction,
+      feedId,
+    );
 
     const message = {
       janus: "message",
@@ -696,7 +787,7 @@ export default class SfuClient {
       feedId,
       candidates,
       type,
-    }: { feedId: number; candidates: RTCIceCandidateData[]; type: "publisher" | "subscriber" }
+    }: { feedId: number; candidates: RTCIceCandidateData[]; type: "publisher" | "subscriber" },
   ) {
     const session = await this.getExistingSession(roomId);
     if (!session) {
@@ -724,7 +815,7 @@ export default class SfuClient {
   public async setIceCandidateCompleted(
     userId: string,
     roomId: string,
-    { feedId, type }: { feedId: number; type: "publisher" | "subscriber" }
+    { feedId, type }: { feedId: number; type: "publisher" | "subscriber" },
   ) {
     const session = await this.getExistingSession(roomId);
     if (!session) {
@@ -751,7 +842,12 @@ export default class SfuClient {
     }
   }
 
-  public async subscribeToUserFeed(userId: string, roomId: string, feedId: number, preferredResolution: "h" | "m" | "l" | null = null) {
+  public async subscribeToUserFeed(
+    userId: string,
+    roomId: string,
+    feedId: number,
+    preferredResolution: "h" | "m" | "l" | null = null,
+  ) {
     const session = await this.getExistingSession(roomId);
     if (!session) {
       throw new Error("Session not found");
@@ -762,8 +858,25 @@ export default class SfuClient {
       throw new Error("Media room not found");
     }
 
-    const handle = await this.createHandle(userId, session, "subscriber", "camera", false, false, false, null, preferredResolution);
-    await this.attachSubscriberHandleToRoom(userId, session, handle, mediaRoom, feedId, preferredResolution);
+    const handle = await this.createHandle(
+      userId,
+      session,
+      "subscriber",
+      "camera",
+      false,
+      false,
+      false,
+      null,
+      preferredResolution,
+    );
+    await this.attachSubscriberHandleToRoom(
+      userId,
+      session,
+      handle,
+      mediaRoom,
+      feedId,
+      preferredResolution,
+    );
   }
 
   private async attachSubscriberHandleToRoom(
@@ -772,13 +885,19 @@ export default class SfuClient {
     handle: MediaHandle,
     mediaRoom: MediaRoom,
     feedId: number,
-    preferredResolution: "h" | "m" | "l" | null = null
+    preferredResolution: "h" | "m" | "l" | null = null,
   ) {
     const transaction = this.createTransactionId();
 
-    await this.dbService.mediaRoomRepository.createPendingTransaction(userId, "subscribe_to_feed", transaction, feedId);
+    await this.dbService.mediaRoomRepository.createPendingTransaction(
+      userId,
+      "subscribe_to_feed",
+      transaction,
+      feedId,
+    );
 
-    const substreamToSubscribeTo = preferredResolution === "l" ? 0 : preferredResolution === "m" ? 1 : 2;
+    const substreamToSubscribeTo =
+      preferredResolution === "l" ? 0 : preferredResolution === "m" ? 1 : 2;
 
     const message = {
       janus: "message",
@@ -792,8 +911,8 @@ export default class SfuClient {
         streams: [
           {
             feed: feedId,
-            substream: substreamToSubscribeTo
-          }
+            substream: substreamToSubscribeTo,
+          },
         ],
       },
     };
@@ -808,7 +927,11 @@ export default class SfuClient {
     });
   }
 
-  public async sendAnswerForSubscribing(userId: string, roomId: string, { feedId, jsep }: { feedId: number; jsep: any }) {
+  public async sendAnswerForSubscribing(
+    userId: string,
+    roomId: string,
+    { feedId, jsep }: { feedId: number; jsep: any },
+  ) {
     const session = await this.getExistingSession(roomId);
     if (!session) {
       throw new Error("Session not found");
@@ -843,13 +966,14 @@ export default class SfuClient {
 
     let managerHandle = await this.getExistingManagerHandle(session);
 
-    console.log(managerHandle ? "manager handle already exists" : "manager handle does not exist")
+    console.log(managerHandle ? "manager handle already exists" : "manager handle does not exist");
 
     if (!managerHandle) {
       managerHandle = await this.createManagerHandleForSession(session);
     }
 
-    const mediaRoomAssociatedWithSession = await this.dbService.mediaRoomRepository.getMediaRoomBySessionId(session.id);
+    const mediaRoomAssociatedWithSession =
+      await this.dbService.mediaRoomRepository.getMediaRoomBySessionId(session.id);
 
     if (!mediaRoomAssociatedWithSession) {
       throw new Error("Manager room does not exist for room: " + roomId);
@@ -870,7 +994,7 @@ export default class SfuClient {
       };
 
       this.pendingTransactions.set(transaction, {
-        type: 'list_participants',
+        type: "list_participants",
         resolve: async (response: any) => {
           if (response.janus === "success") {
             try {
@@ -890,13 +1014,13 @@ export default class SfuClient {
           }
         },
         reject,
-        timestamp: Date.now()
+        timestamp: Date.now(),
       });
 
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify(message));
       } else {
-        reject(new Error('WebSocket not connected'));
+        reject(new Error("WebSocket not connected"));
       }
     });
   }
@@ -910,13 +1034,13 @@ export default class SfuClient {
         const message = {
           janus: "keepalive",
           session_id: sessionId,
-          transaction: transaction
+          transaction: transaction,
         };
 
         this.pendingTransactions.set(transaction, {
-          type: 'validate_session',
+          type: "validate_session",
           resolve: (response: any) => {
-            console.log("validate transaction response", response)
+            console.log("validate transaction response", response);
             if (response.janus === "error") {
               console.log("session does not exist in sfu", response);
               // Stop keep-alive for this session since it doesn't exist
@@ -932,7 +1056,7 @@ export default class SfuClient {
             this.stopSessionKeepAlive(sessionId);
             resolve(false);
           },
-          timestamp: Date.now()
+          timestamp: Date.now(),
         });
 
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
@@ -946,7 +1070,11 @@ export default class SfuClient {
     });
   }
 
-  public async togglePublisherMedia(userId: string, roomId: string, { feedId, audio, video }: MediaStreamToggleData) {
+  public async togglePublisherMedia(
+    userId: string,
+    roomId: string,
+    { feedId, audio, video }: MediaStreamToggleData,
+  ) {
     const session = await this.getExistingSession(roomId);
     if (!session) {
       throw new Error("Session not found");
@@ -959,7 +1087,12 @@ export default class SfuClient {
 
     const transaction = this.createTransactionId();
 
-    await this.dbService.mediaRoomRepository.createPendingTransaction(userId, "toggle_media_stream", transaction, feedId);
+    await this.dbService.mediaRoomRepository.createPendingTransaction(
+      userId,
+      "toggle_media_stream",
+      transaction,
+      feedId,
+    );
 
     const message = {
       janus: "message",
@@ -969,7 +1102,7 @@ export default class SfuClient {
       body: {
         request: "configure",
         audio,
-        video
+        video,
       },
     };
 
@@ -981,7 +1114,11 @@ export default class SfuClient {
     return { audio, video };
   }
 
-  public async unpublishFeed(userId: string, roomId: string, { feedId }: { feedId: number }): Promise<void> {
+  public async unpublishFeed(
+    userId: string,
+    roomId: string,
+    { feedId }: { feedId: number },
+  ): Promise<void> {
     console.log(`📤 User ${userId} unpublishing feed ${feedId} in room ${roomId}`);
 
     // 1. Get existing session
@@ -1058,7 +1195,10 @@ export default class SfuClient {
       }
 
       // Get all handles for this user in the media room
-      const userHandles = await this.dbService.mediaRoomRepository.getMediaHandlesOfUser(userId, session.id);
+      const userHandles = await this.dbService.mediaRoomRepository.getMediaHandlesOfUser(
+        userId,
+        session.id,
+      );
 
       if (!userHandles.length) {
         console.log(`No handles found for user ${userId}`);
@@ -1094,7 +1234,9 @@ export default class SfuClient {
         this.ws.send(JSON.stringify(message));
       }
 
-      const session = await this.dbService.mediaRoomRepository.getMediaSessionBySessionId(sessionId.toString());
+      const session = await this.dbService.mediaRoomRepository.getMediaSessionBySessionId(
+        sessionId.toString(),
+      );
       if (session) {
         await this.dbService.mediaRoomRepository.updateMediaSessionActive(session.id, false);
       }
@@ -1159,7 +1301,7 @@ export default class SfuClient {
   }
 
   private async unpublishUserHandles(sessionId: string, handles: any[]): Promise<void> {
-    const publisherHandles = handles.filter(h => h.type === "publisher" && h.feedId);
+    const publisherHandles = handles.filter((h) => h.type === "publisher" && h.feedId);
 
     if (!publisherHandles.length) {
       return;
@@ -1167,7 +1309,7 @@ export default class SfuClient {
 
     console.log(`📤 Unpublishing ${publisherHandles.length} publisher handles`);
 
-    const unpublishPromises = publisherHandles.map(handle => {
+    const unpublishPromises = publisherHandles.map((handle) => {
       const message = {
         janus: "message",
         session_id: Number(sessionId),
@@ -1193,7 +1335,7 @@ export default class SfuClient {
   private async leaveUserHandles(sessionId: string, handles: any[]): Promise<void> {
     console.log(`🚪 Sending leave requests for ${handles.length} handles`);
 
-    const leavePromises = handles.map(handle => {
+    const leavePromises = handles.map((handle) => {
       const message = {
         janus: "message",
         session_id: Number(sessionId),
@@ -1216,7 +1358,11 @@ export default class SfuClient {
     await Promise.all(leavePromises);
   }
 
-  public async configureFeedSubscription(userId: string, roomId: string, data: { feedId: number; resolution: "h" | "m" | "l" }) {
+  public async configureFeedSubscription(
+    userId: string,
+    roomId: string,
+    data: { feedId: number; resolution: "h" | "m" | "l" },
+  ) {
     const session = await this.getExistingSession(roomId);
     if (!session) {
       throw new Error("Session not found");
@@ -1227,7 +1373,7 @@ export default class SfuClient {
       session.id,
       userId,
       data.feedId,
-      "subscriber"
+      "subscriber",
     );
     if (!handle) {
       throw new Error("Subscriber handle not found");
@@ -1237,7 +1383,12 @@ export default class SfuClient {
     const substream = data.resolution === "h" ? 2 : data.resolution === "m" ? 1 : 0;
 
     const transaction = this.createTransactionId();
-    await this.dbService.mediaRoomRepository.createPendingTransaction(userId, "configure_feed_subscription", transaction, data.feedId);
+    await this.dbService.mediaRoomRepository.createPendingTransaction(
+      userId,
+      "configure_feed_subscription",
+      transaction,
+      data.feedId,
+    );
 
     const message = {
       janus: "message",
@@ -1246,7 +1397,7 @@ export default class SfuClient {
       transaction: transaction,
       body: {
         request: "configure",
-        substream: substream
+        substream: substream,
       },
     };
 
@@ -1259,13 +1410,15 @@ export default class SfuClient {
       subscribedResolution: data.resolution,
     });
 
-    console.log(`📺 Configured subscription to feed ${data.feedId} with resolution ${data.resolution} (substream ${substream})`);
+    console.log(
+      `📺 Configured subscription to feed ${data.feedId} with resolution ${data.resolution} (substream ${substream})`,
+    );
   }
 
   private async detachUserHandles(sessionId: string, handles: any[]): Promise<void> {
     console.log(`🔌 Detaching ${handles.length} handles`);
 
-    const detachPromises = handles.map(handle => {
+    const detachPromises = handles.map((handle) => {
       const message = {
         janus: "detach",
         session_id: Number(sessionId),

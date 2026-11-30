@@ -37,15 +37,20 @@ export default class RoomRepository {
   }
 
   public async update(id: string, updateData: { name?: string; description?: string }) {
-    const updatedRoom = await this.dbService.getDb().update(rooms).set(updateData).where(eq(rooms.id, id)).returning({
-      id: rooms.id,
-      name: rooms.name,
-      description: rooms.description,
-      type: rooms.type,
-      hostId: rooms.hostId,
-      createdAt: rooms.createdAt,
-      updatedAt: rooms.updatedAt,
-    });
+    const updatedRoom = await this.dbService
+      .getDb()
+      .update(rooms)
+      .set(updateData)
+      .where(eq(rooms.id, id))
+      .returning({
+        id: rooms.id,
+        name: rooms.name,
+        description: rooms.description,
+        type: rooms.type,
+        hostId: rooms.hostId,
+        createdAt: rooms.createdAt,
+        updatedAt: rooms.updatedAt,
+      });
     return updatedRoom?.[0] ?? null;
   }
 
@@ -59,7 +64,8 @@ export default class RoomRepository {
 
   public async isUserRoomHost(roomId: string, userId: string): Promise<boolean> {
     // Check if user is the direct host (rooms.hostId) OR is in the roomHostRelation table
-    const room = await this.dbService.getDb()
+    const room = await this.dbService
+      .getDb()
       .select({
         directHost: rooms.hostId,
       })
@@ -77,24 +83,23 @@ export default class RoomRepository {
     }
 
     // Check if user is in the roomHostRelation table
-    const hostRelation = await this.dbService.getDb()
+    const hostRelation = await this.dbService
+      .getDb()
       .select()
       .from(roomHostRelation)
-      .where(and(
-        eq(roomHostRelation.roomId, roomId),
-        eq(roomHostRelation.hostId, userId)
-      ))
+      .where(and(eq(roomHostRelation.roomId, roomId), eq(roomHostRelation.hostId, userId)))
       .limit(1);
 
     return hostRelation.length > 0;
   }
 
   public async getUserCountInRoom(roomId: string): Promise<number> {
-    const userCount = await this.dbService.getDb()
+    const userCount = await this.dbService
+      .getDb()
       .select({ count: users.id })
       .from(users)
       .where(eq(users.roomId, roomId));
-    
+
     return userCount.length;
   }
 }

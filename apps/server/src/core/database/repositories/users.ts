@@ -16,7 +16,11 @@ export default class UserRepository {
   }
 
   public async getUserByRoomId(roomId: string) {
-    const usersInRoom = await this.dbService.getDb().select().from(users).where(eq(users.roomId, roomId));
+    const usersInRoom = await this.dbService
+      .getDb()
+      .select()
+      .from(users)
+      .where(eq(users.roomId, roomId));
     return usersInRoom ?? [];
   }
 
@@ -100,15 +104,11 @@ export default class UserRepository {
       .set(updates)
       .where(eq(users.id, userId))
       .returning();
-    return user[0] ?? null
+    return user[0] ?? null;
   }
 
   public async setUserJoinedCall(userId: string, joinedCall: boolean) {
-    await this.dbService
-      .getDb()
-      .update(users)
-      .set({ joinedCall })
-      .where(eq(users.id, userId));
+    await this.dbService.getDb().update(users).set({ joinedCall }).where(eq(users.id, userId));
   }
 
   public async resetUserCallState(userId: string, disconnectUser: boolean = false) {
@@ -122,11 +122,7 @@ export default class UserRepository {
       updates.connected = false;
     }
 
-    await this.dbService
-      .getDb()
-      .update(users)
-      .set(updates)
-      .where(eq(users.id, userId));
+    await this.dbService.getDb().update(users).set(updates).where(eq(users.id, userId));
   }
 
   public async delete(userId: string) {

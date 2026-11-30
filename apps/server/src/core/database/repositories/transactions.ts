@@ -19,7 +19,9 @@ export default class TransactionRepository {
     return transaction?.[0] ?? null;
   }
 
-  public async getTransactionByTransactionId(transactionId: string): Promise<PendingTransaction | null> {
+  public async getTransactionByTransactionId(
+    transactionId: string,
+  ): Promise<PendingTransaction | null> {
     const transaction = await this.dbService
       .getDb()
       .select()
@@ -38,10 +40,7 @@ export default class TransactionRepository {
   }
 
   public async delete(id: string): Promise<void> {
-    await this.dbService
-      .getDb()
-      .delete(pendingTransactions)
-      .where(eq(pendingTransactions.id, id));
+    await this.dbService.getDb().delete(pendingTransactions).where(eq(pendingTransactions.id, id));
   }
 
   public async deleteByTransactionId(transactionId: string): Promise<void> {

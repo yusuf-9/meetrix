@@ -53,11 +53,13 @@ export const VideoroomSubscriberAttachedEventSchema = JanusEventSchema.extend({
     data: z.object({
       videoroom: z.literal("attached"),
       room: z.number(),
-      streams: z.array(z.object({
-        mid: z.string(),
-        type: z.enum(["audio", "video", "data"]),
-        feed_id: z.number(),
-      })),
+      streams: z.array(
+        z.object({
+          mid: z.string(),
+          type: z.enum(["audio", "video", "data"]),
+          feed_id: z.number(),
+        }),
+      ),
     }),
   }),
   jsep: z.object({
@@ -79,10 +81,10 @@ export const VideoroomConfiguredEventSchema = JanusEventSchema.extend({
 });
 
 export const VideoroomHandleDetachedEventSchema = z.object({
-  janus: z.literal('detached'),
+  janus: z.literal("detached"),
   session_id: z.number(),
-  sender: z.number()
-})
+  sender: z.number(),
+});
 
 export const VideoRoomPublisherJoinedEventSchema = z.object({
   janus: z.literal("event"),
@@ -96,7 +98,7 @@ export const VideoRoomPublisherJoinedEventSchema = z.object({
       publishers: z.array(z.any()),
     }),
   }),
-})
+});
 
 export const VideoRoomWebRTCConnectionSuccessEventSchema = z.object({
   janus: z.literal("webrtcup"),

@@ -13,7 +13,7 @@ export default class PubSubService {
    * Initializes the in-memory pub/sub service (no-op for compatibility)
    */
   public async connect(): Promise<void> {
-    console.log('✅ In-Memory PubSub Service initialized');
+    console.log("✅ In-Memory PubSub Service initialized");
   }
 
   /**
@@ -21,7 +21,7 @@ export default class PubSubService {
    */
   public async disconnect(): Promise<void> {
     this.subscriptions.clear();
-    console.log('🚪 In-Memory PubSub Service disconnected');
+    console.log("🚪 In-Memory PubSub Service disconnected");
   }
 
   /**
@@ -31,7 +31,7 @@ export default class PubSubService {
     try {
       const handlers = this.subscriptions.get(channel);
       if (handlers && handlers.length > 0) {
-        handlers.forEach(handler => {
+        handlers.forEach((handler) => {
           try {
             handler(message);
           } catch (err) {

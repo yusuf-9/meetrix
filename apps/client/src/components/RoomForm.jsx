@@ -1,18 +1,18 @@
-import { useState } from 'react';
+import { useState } from "react";
 
 export function RoomForm({ onSubmit }) {
-  const [mode, setMode] = useState(() => localStorage.getItem('roomForm_mode') || 'create');
+  const [mode, setMode] = useState(() => localStorage.getItem("roomForm_mode") || "create");
   const [formData, setFormData] = useState(() => ({
-    roomName: localStorage.getItem('roomForm_roomName') || '',
-    roomId: localStorage.getItem('roomForm_roomId') || '',
-    userName: localStorage.getItem('roomForm_userName') || '',
-    roomType: localStorage.getItem('roomForm_roomType') || 'group'
+    roomName: localStorage.getItem("roomForm_roomName") || "",
+    roomId: localStorage.getItem("roomForm_roomId") || "",
+    userName: localStorage.getItem("roomForm_userName") || "",
+    roomType: localStorage.getItem("roomForm_roomType") || "group",
   }));
 
   const [errors, setErrors] = useState({
-    roomName: '',
-    roomId: '',
-    userName: '',
+    roomName: "",
+    roomId: "",
+    userName: "",
   });
 
   const handleSubmit = (e) => {
@@ -20,43 +20,43 @@ export function RoomForm({ onSubmit }) {
 
     // Validate
     const newErrors = {
-      roomName: '',
-      roomId: '',
-      userName: '',
+      roomName: "",
+      roomId: "",
+      userName: "",
     };
 
-    if (mode === 'create' && !formData.roomName.trim()) {
-      newErrors.roomName = 'Room name is required';
+    if (mode === "create" && !formData.roomName.trim()) {
+      newErrors.roomName = "Room name is required";
     }
 
-    if (mode === 'join' && !formData.roomId.trim()) {
-      newErrors.roomId = 'Room ID is required';
+    if (mode === "join" && !formData.roomId.trim()) {
+      newErrors.roomId = "Room ID is required";
     }
 
     if (!formData.userName.trim()) {
-      newErrors.userName = 'User name is required';
+      newErrors.userName = "User name is required";
     }
 
     setErrors(newErrors);
 
-    const hasErrors = Object.values(newErrors).some(error => error !== '');
+    const hasErrors = Object.values(newErrors).some((error) => error !== "");
     if (!hasErrors) {
       onSubmit({
-        roomName: mode === 'create' ? formData.roomName : undefined,
-        roomId: mode === 'join' ? formData.roomId : undefined,
+        roomName: mode === "create" ? formData.roomName : undefined,
+        roomId: mode === "join" ? formData.roomId : undefined,
         userName: formData.userName,
-        roomType: mode === 'create' ? formData.roomType : undefined,
-        mode
+        roomType: mode === "create" ? formData.roomType : undefined,
+        mode,
       });
     }
   };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    const newValue = type === 'checkbox' ? (checked ? 'one_to_one' : 'group') : value;
+    const newValue = type === "checkbox" ? (checked ? "one_to_one" : "group") : value;
     setFormData((prev) => ({
       ...prev,
-      [name]: newValue
+      [name]: newValue,
     }));
     localStorage.setItem(`roomForm_${name}`, newValue);
   };
@@ -68,13 +68,13 @@ export function RoomForm({ onSubmit }) {
         <button
           type="button"
           onClick={() => {
-            setMode('create');
-            localStorage.setItem('roomForm_mode', 'create');
+            setMode("create");
+            localStorage.setItem("roomForm_mode", "create");
           }}
           className={`flex-1 py-2 px-4 rounded text-sm font-medium ${
-            mode === 'create'
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-600 text-gray-200 hover:bg-gray-500'
+            mode === "create"
+              ? "bg-blue-600 text-white"
+              : "bg-gray-600 text-gray-200 hover:bg-gray-500"
           }`}
         >
           Create Room
@@ -82,13 +82,13 @@ export function RoomForm({ onSubmit }) {
         <button
           type="button"
           onClick={() => {
-            setMode('join');
-            localStorage.setItem('roomForm_mode', 'join');
+            setMode("join");
+            localStorage.setItem("roomForm_mode", "join");
           }}
           className={`flex-1 py-2 px-4 rounded text-sm font-medium ${
-            mode === 'join'
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-600 text-gray-200 hover:bg-gray-500'
+            mode === "join"
+              ? "bg-blue-600 text-white"
+              : "bg-gray-600 text-gray-200 hover:bg-gray-500"
           }`}
         >
           Join Room
@@ -96,7 +96,7 @@ export function RoomForm({ onSubmit }) {
       </div>
 
       {/* Room Name or Room ID */}
-      {mode === 'create' ? (
+      {mode === "create" ? (
         <div>
           <label htmlFor="roomName" className="block text-sm font-medium text-gray-300 mb-1">
             Room Name
@@ -110,9 +110,7 @@ export function RoomForm({ onSubmit }) {
             className="w-full bg-gray-700 text-white rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
             placeholder="Enter room name"
           />
-          {errors.roomName && (
-            <p className="text-red-400 text-sm mt-1">{errors.roomName}</p>
-          )}
+          {errors.roomName && <p className="text-red-400 text-sm mt-1">{errors.roomName}</p>}
         </div>
       ) : (
         <div>
@@ -128,20 +126,18 @@ export function RoomForm({ onSubmit }) {
             className="w-full bg-gray-700 text-white rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
             placeholder="Enter room ID"
           />
-          {errors.roomId && (
-            <p className="text-red-400 text-sm mt-1">{errors.roomId}</p>
-          )}
+          {errors.roomId && <p className="text-red-400 text-sm mt-1">{errors.roomId}</p>}
         </div>
       )}
 
       {/* Room Type Checkbox - Only show for create mode */}
-      {mode === 'create' && (
+      {mode === "create" && (
         <div className="flex items-center space-x-2">
           <input
             type="checkbox"
             id="roomType"
             name="roomType"
-            checked={formData.roomType === 'one_to_one'}
+            checked={formData.roomType === "one_to_one"}
             onChange={handleChange}
             className="w-4 h-4 text-blue-600 bg-gray-700 border-gray-600 rounded focus:ring-blue-500 focus:ring-2"
           />
@@ -164,16 +160,14 @@ export function RoomForm({ onSubmit }) {
           className="w-full bg-gray-700 text-white rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
           placeholder="Enter your name"
         />
-        {errors.userName && (
-          <p className="text-red-400 text-sm mt-1">{errors.userName}</p>
-        )}
+        {errors.userName && <p className="text-red-400 text-sm mt-1">{errors.userName}</p>}
       </div>
 
       <button
         type="submit"
         className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
       >
-        {mode === 'create' ? 'Create & Join Room' : 'Join Room'}
+        {mode === "create" ? "Create & Join Room" : "Join Room"}
       </button>
     </form>
   );

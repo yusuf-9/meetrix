@@ -1,13 +1,26 @@
-import { pgTable, uuid, varchar, text, timestamp, boolean, pgEnum, integer } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  uuid,
+  varchar,
+  text,
+  timestamp,
+  boolean,
+  pgEnum,
+  integer,
+} from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
 // Enums
-export const mediaHandleTypeEnum = pgEnum("media_handle_type", ["publisher", "subscriber", "manager"]);
+export const mediaHandleTypeEnum = pgEnum("media_handle_type", [
+  "publisher",
+  "subscriber",
+  "manager",
+]);
 export const feedTypeEnum = pgEnum("feed_type", ["camera", "screenshare"]);
 export const roomTypeEnum = pgEnum("room_type", ["one_to_one", "group"]);
 export const transactionTypeEnum = pgEnum("transaction_type", [
   "join_as_publisher",
-  "subscribe_to_feed", 
+  "subscribe_to_feed",
   "send_offer_for_publishing",
   "send_answer_for_subscribing",
   "send_ice_candidates",

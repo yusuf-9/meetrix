@@ -6,7 +6,12 @@ import { rooms, users, messages } from "../../../database/schema.js";
 import AuthService from "../../../auth/index.js";
 import CustomError from "../../../../utility-types/error.js";
 import { ValidationErrorResponseType, ValidationErrorField } from "../../types/index.js";
-import { createRoomSchema, updateRoomSchema, joinRoomSchema, roomIdParamSchema } from "./schemas.js";
+import {
+  createRoomSchema,
+  updateRoomSchema,
+  joinRoomSchema,
+  roomIdParamSchema,
+} from "./schemas.js";
 import PubSubService from "../../../pubsub/index.js";
 import { CHANNELS, EVENTS } from "../../../ws/constants.js";
 import { PubSubMessage } from "../../../ws/types.js";
@@ -30,15 +35,29 @@ export default class RoomRouter {
 
   private setupRoutes(): void {
     this.router.post("/create", this.createRoom.bind(this));
-    this.router.put("/:roomId", this.validateUserMiddleware.bind(this), this.validateHostMiddleware.bind(this), this.updateRoom.bind(this));
-    this.router.delete("/:roomId", this.validateUserMiddleware.bind(this), this.validateHostMiddleware.bind(this), this.deleteRoom.bind(this));
+    this.router.put(
+      "/:roomId",
+      this.validateUserMiddleware.bind(this),
+      this.validateHostMiddleware.bind(this),
+      this.updateRoom.bind(this),
+    );
+    this.router.delete(
+      "/:roomId",
+      this.validateUserMiddleware.bind(this),
+      this.validateHostMiddleware.bind(this),
+      this.deleteRoom.bind(this),
+    );
     this.router.post("/:roomId/join", this.joinRoom.bind(this));
-    this.router.post("/:roomId/leave", this.validateUserMiddleware.bind(this), this.leaveRoom.bind(this));
+    this.router.post(
+      "/:roomId/leave",
+      this.validateUserMiddleware.bind(this),
+      this.leaveRoom.bind(this),
+    );
     this.router.get("/:roomId", this.getRoomData.bind(this));
   }
 
   private createValidationError(zodError: z.ZodError): ValidationErrorResponseType {
-    const fields: ValidationErrorField[] = zodError.issues.map(issue => ({
+    const fields: ValidationErrorField[] = zodError.issues.map((issue) => ({
       field: issue.path.join(".") || "root",
       message: issue.message,
       code: issue.code,
@@ -53,7 +72,11 @@ export default class RoomRouter {
     };
   }
 
-  private async validateUserMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
+  private async validateUserMiddleware(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
     try {
       const token = this.authService.validateUserAccess(req);
       req.userId = token.userId;
@@ -63,7 +86,11 @@ export default class RoomRouter {
     }
   }
 
-  private async validateHostMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
+  private async validateHostMiddleware(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
     try {
       // Validate params with zod
       const validatedParams = roomIdParamSchema.parse(req.params);

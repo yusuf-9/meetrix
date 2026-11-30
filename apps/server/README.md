@@ -23,6 +23,7 @@ src/
 The `DatabaseService` class provides a clean OOP interface for all database operations:
 
 ### Key Features:
+
 - **Connection Management** - Automatic connection handling and cleanup
 - **Type Safety** - Full TypeScript support with inferred types
 - **Error Handling** - Comprehensive error handling for all operations
@@ -31,12 +32,12 @@ The `DatabaseService` class provides a clean OOP interface for all database oper
 ### Usage Example:
 
 ```typescript
-import DatabaseService from './core/database/index.js';
+import DatabaseService from "./core/database/index.js";
 
 const dbService = new DatabaseService();
 
 // Create a room
-const room = await dbService.createRoom('My Room', 'Room description');
+const room = await dbService.createRoom("My Room", "Room description");
 
 // Get all users in a room
 const users = await dbService.getUsersByRoomId(room.id);
@@ -50,6 +51,7 @@ const isConnected = await dbService.testConnection();
 The database includes the following tables:
 
 ### Core Tables
+
 - **admins** - System administrators
 - **api_keys** - API authentication keys with expiration
 - **rooms** - Chat/media rooms with host management
@@ -57,6 +59,7 @@ The database includes the following tables:
 - **messages** - Chat messages with edit support
 
 ### Media Tables
+
 - **media_rooms** - Janus Gateway room mappings
 - **media_sessions** - WebRTC session tracking
 - **media_handles** - Publisher/Subscriber handle management
@@ -80,10 +83,12 @@ npm run db:studio
 ## API Endpoints
 
 ### Health Checks
+
 - `GET /health` - Server health check
 - `GET /health/db` - Database connection health check
 
 ### Room Management
+
 - `GET /api/rooms` - List all active rooms
 - `POST /api/rooms` - Create a new room
 - `GET /api/rooms/:roomId/users` - List users in a room
@@ -93,6 +98,7 @@ npm run db:studio
 ### Example Requests
 
 **Create a room:**
+
 ```bash
 curl -X POST http://localhost:3000/api/rooms \
   -H "Content-Type: application/json" \
@@ -100,6 +106,7 @@ curl -X POST http://localhost:3000/api/rooms \
 ```
 
 **Add user to room:**
+
 ```bash
 curl -X POST http://localhost:3000/api/rooms/{roomId}/users \
   -H "Content-Type: application/json" \
@@ -109,19 +116,23 @@ curl -X POST http://localhost:3000/api/rooms/{roomId}/users \
 ## Database Service Methods
 
 ### Connection Management
+
 - `testConnection()` - Test database connectivity
 - `closeConnection()` - Close database connection
 
 ### Admin Operations
+
 - `createAdmin(email, hashedPassword)` - Create new admin
 - `getAdminByEmail(email)` - Find admin by email
 
 ### API Key Operations
+
 - `createApiKey(name, description, value, expiresAt?)` - Create API key
 - `getApiKeyByValue(value)` - Validate API key
 - `deactivateApiKey(id)` - Deactivate API key
 
 ### Room Operations
+
 - `createRoom(name, description?, hostId?, maxParticipants?)` - Create room
 - `getRoomById(id)` - Get room by ID
 - `getAllRooms()` - Get all active rooms
@@ -129,6 +140,7 @@ curl -X POST http://localhost:3000/api/rooms/{roomId}/users \
 - `deactivateRoom(id)` - Deactivate room
 
 ### User Operations
+
 - `createUser(roomId, name, audioEnabled?, videoEnabled?)` - Add user to room
 - `getUserById(id)` - Get user by ID
 - `getUsersByRoomId(roomId)` - Get room users
@@ -136,11 +148,13 @@ curl -X POST http://localhost:3000/api/rooms/{roomId}/users \
 - `deleteUser(id)` - Remove user
 
 ### Message Operations
+
 - `createMessage(roomId, userId, content)` - Send message
 - `getMessagesByRoomId(roomId, limit?)` - Get room messages
 - `updateMessage(id, content)` - Edit message
 
 ### Media Operations
+
 - `createMediaRoom(roomId, janusRoomId?)` - Create media room
 - `createMediaSession(roomId, mediaRoomId, sessionId?)` - Create session
 - `createMediaHandle(roomId, mediaRoomId, userId, type, handleId?)` - Create handle
@@ -149,11 +163,13 @@ curl -X POST http://localhost:3000/api/rooms/{roomId}/users \
 ## Usage
 
 1. **Start the services** (includes PostgreSQL):
+
    ```bash
    ./start.sh
    ```
 
 2. **Generate and run migrations**:
+
    ```bash
    npm run db:generate
    npm run db:migrate
@@ -167,6 +183,7 @@ curl -X POST http://localhost:3000/api/rooms/{roomId}/users \
 ## Development
 
 Use Drizzle Studio for database management:
+
 ```bash
 npm run db:studio
 ```
@@ -180,4 +197,4 @@ This opens a web interface at `http://localhost:4983` where you can view and edi
 3. **Added proper foreign key constraints** - With CASCADE/SET NULL on delete
 4. **Added validation** - Proper data types and constraints
 5. **Added Janus integration fields** - For media server integration
-6. **Added status tracking** - `is_active` fields for soft deletes 
+6. **Added status tracking** - `is_active` fields for soft deletes

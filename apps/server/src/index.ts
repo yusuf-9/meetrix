@@ -31,30 +31,35 @@ async function main() {
 
     // Initialize PubSubService
     const pubSubService = new PubSubService();
-    await pubSubService.connect()
+    await pubSubService.connect();
 
     // Initialize and start HTTP server
     const server = new Server(appConfig, dbService, authService, pubSubService);
 
     // Initialize WebSocket server with pub/sub
-    const websocketServer = new SocketServer(server.getApp(), authService, dbService, pubSubService, appConfig);
+    const websocketServer = new SocketServer(
+      server.getApp(),
+      authService,
+      dbService,
+      pubSubService,
+      appConfig,
+    );
     await websocketServer.start(appConfig.server.port);
 
-    console.log('🚀 Server started successfully');
+    console.log("🚀 Server started successfully");
 
     // Graceful shutdown
-    process.on('SIGTERM', async () => {
-      console.log('📴 Shutting down server...');
+    process.on("SIGTERM", async () => {
+      console.log("📴 Shutting down server...");
       await websocketServer.stop();
       process.exit(0);
     });
 
-    process.on('SIGINT', async () => {
-      console.log('📴 Shutting down server...');
+    process.on("SIGINT", async () => {
+      console.log("📴 Shutting down server...");
       await websocketServer.stop();
       process.exit(0);
     });
-
   } catch (error) {
     console.error("❌ Application failed to start:", error);
     process.exit(1);

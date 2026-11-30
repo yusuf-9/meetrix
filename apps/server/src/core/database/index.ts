@@ -1,13 +1,13 @@
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
-import * as schema from './schema.js';
-import { rooms } from './schema.js';
-import Config from '../config/index.js';
-import RoomRepository from './repositories/room.js';
-import UserRepository from './repositories/users.js';
-import { retryPromiseIfFails } from '../../utils/index.js';
-import TransactionRepository from './repositories/transactions.js';
-import MediaRoomRepository from './repositories/media-room.js';
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import * as schema from "./schema.js";
+import { rooms } from "./schema.js";
+import Config from "../config/index.js";
+import RoomRepository from "./repositories/room.js";
+import UserRepository from "./repositories/users.js";
+import { retryPromiseIfFails } from "../../utils/index.js";
+import TransactionRepository from "./repositories/transactions.js";
+import MediaRoomRepository from "./repositories/media-room.js";
 
 export default class DatabaseService {
   private client: postgres.Sql;
@@ -19,7 +19,6 @@ export default class DatabaseService {
   public userRepository: UserRepository;
   public transactionRepository: TransactionRepository;
   public mediaRoomRepository: MediaRoomRepository;
-
 
   constructor(config: Config) {
     this.config = config;
@@ -33,8 +32,6 @@ export default class DatabaseService {
     this.userRepository = new UserRepository(this);
     this.transactionRepository = new TransactionRepository(this);
     this.mediaRoomRepository = new MediaRoomRepository(this);
-
-
   }
 
   // Explicit connection method that throws on failure
@@ -42,10 +39,12 @@ export default class DatabaseService {
     try {
       // Test the connection by executing a simple PostgreSQL query
       await retryPromiseIfFails(() => this.db.select().from(rooms).limit(1));
-      console.log('✅ Database connection established successfully');
+      console.log("✅ Database connection established successfully");
     } catch (error) {
-      console.error('❌ Failed to connect to database:', error);
-      throw new Error(`Database connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      console.error("❌ Failed to connect to database:", error);
+      throw new Error(
+        `Database connection failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+      );
     }
   }
 
@@ -67,4 +66,4 @@ export default class DatabaseService {
   public getDb() {
     return this.db;
   }
-} 
+}

@@ -84,18 +84,22 @@ export type SfuPublisherListSuccessResponse = {
     data: {
       videoroom: "participants";
       room: number;
-      participants: any[]
+      participants: any[];
     };
   };
 };
 
-export type SfuHandleDetachedEvent = z.infer<typeof VideoroomHandleDetachedEventSchema>
+export type SfuHandleDetachedEvent = z.infer<typeof VideoroomHandleDetachedEventSchema>;
 
 export type JanusEvent = z.infer<typeof JanusEventSchema>;
 export type VideoroomJoinedEvent = z.infer<typeof VideoroomJoinedEventSchema>;
 export type VideoroomEvent = z.infer<typeof VideoroomEventSchema>;
 export type VideoroomPublishSuccessEvent = z.infer<typeof VideoroomPublishSuccessEventSchema>;
-export type VideoroomSubscriberAttachedEvent = z.infer<typeof VideoroomSubscriberAttachedEventSchema>;
+export type VideoroomSubscriberAttachedEvent = z.infer<
+  typeof VideoroomSubscriberAttachedEventSchema
+>;
 export type VideoroomConfiguredEvent = z.infer<typeof VideoroomConfiguredEventSchema>;
 export type VideoroomPublisherJoinedEvent = z.infer<typeof VideoRoomPublisherJoinedEventSchema>;
-export type VideoRoomWebRTCConnectionSuccessEvent = z.infer<typeof VideoRoomWebRTCConnectionSuccessEventSchema>;
+export type VideoRoomWebRTCConnectionSuccessEvent = z.infer<
+  typeof VideoRoomWebRTCConnectionSuccessEventSchema
+>;

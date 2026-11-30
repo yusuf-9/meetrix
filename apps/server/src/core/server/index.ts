@@ -1,7 +1,7 @@
 import express, { Request, Response, NextFunction } from "express";
 import { v4 as uuidv4 } from "uuid";
 import cors from "cors";
-import swaggerUi from 'swagger-ui-express';
+import swaggerUi from "swagger-ui-express";
 import DatabaseService from "../database/index.js";
 import HealthRouter from "./routers/health/index.js";
 import Config from "../config/index.js";
@@ -24,7 +24,7 @@ export default class Server {
     configService: Config,
     dbService: DatabaseService,
     authService: AuthService,
-    pubSubService: PubSubService
+    pubSubService: PubSubService,
   ) {
     this.serverId = configService.server.serverId || `server-${uuidv4()}`;
     this.dbService = dbService;
@@ -40,12 +40,14 @@ export default class Server {
 
   private setupMiddleware(): void {
     // CORS configuration
-    this.app.use(cors({
-      origin: this.config.server.corsOrigin,
-      credentials: true,
-      methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization']
-    }));
+    this.app.use(
+      cors({
+        origin: this.config.server.corsOrigin,
+        credentials: true,
+        methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+        allowedHeaders: ["Content-Type", "Authorization"],
+      }),
+    );
 
     // Parse JSON requests
     this.app.use(express.json());
@@ -64,36 +66,40 @@ export default class Server {
 
   private setupRoutes(): void {
     // Serve static files from public directory
-    this.app.use(express.static('public'));
+    this.app.use(express.static("public"));
 
     // WebSocket client route
-    this.app.get('/api/ws-docs', (req: Request, res: Response) => {
-      res.sendFile('ws-client/index.html', { root: 'public' });
+    this.app.get("/api/ws-docs", (req: Request, res: Response) => {
+      res.sendFile("ws-client/index.html", { root: "public" });
     });
 
     // Load test page route
-    this.app.get('/api/load-test', (req: Request, res: Response) => {
-      res.sendFile('load-test/index.html', { root: 'public' });
+    this.app.get("/api/load-test", (req: Request, res: Response) => {
+      res.sendFile("load-test/index.html", { root: "public" });
     });
 
     // Serve React client at /client path
-    this.app.use('/client', express.static('public/client'));
+    this.app.use("/client", express.static("public/client"));
 
     // Catch-all handler for React client routing
-    this.app.get('/client/*', (req: Request, res: Response) => {
-      res.sendFile('client/index.html', { root: 'public' });
+    this.app.get("/client/*", (req: Request, res: Response) => {
+      res.sendFile("client/index.html", { root: "public" });
     });
 
     // Swagger documentation route
-    this.app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(this.config.swagger, {
-      explorer: true,
-      customCss: '.swagger-ui .topbar { display: none }',
-      customSiteTitle: 'Media Server API Documentation',
-    }));
+    this.app.use(
+      "/api/docs",
+      swaggerUi.serve,
+      swaggerUi.setup(this.config.swagger, {
+        explorer: true,
+        customCss: ".swagger-ui .topbar { display: none }",
+        customSiteTitle: "Media Server API Documentation",
+      }),
+    );
 
     // API spec JSON endpoint
-    this.app.get('/api/docs.json', (req: Request, res: Response) => {
-      res.setHeader('Content-Type', 'application/json');
+    this.app.get("/api/docs.json", (req: Request, res: Response) => {
+      res.setHeader("Content-Type", "application/json");
       res.send(this.config.swagger);
     });
 

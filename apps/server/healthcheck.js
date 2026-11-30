@@ -1,11 +1,11 @@
-import http from 'http';
+import http from "http";
 
 const options = {
-  hostname: 'localhost',
+  hostname: "localhost",
   port: process.env.SERVER_PORT || 3000,
-  path: '/api/health',
-  method: 'GET',
-  timeout: 2000
+  path: "/api/health",
+  method: "GET",
+  timeout: 2000,
 };
 
 const request = http.request(options, (res) => {
@@ -17,15 +17,15 @@ const request = http.request(options, (res) => {
   }
 });
 
-request.on('error', (err) => {
-  console.error('Health check failed:', err.message);
+request.on("error", (err) => {
+  console.error("Health check failed:", err.message);
   process.exit(1);
 });
 
-request.on('timeout', () => {
-  console.error('Health check timeout');
+request.on("timeout", () => {
+  console.error("Health check timeout");
   request.destroy();
   process.exit(1);
 });
 
-request.end(); 
+request.end();

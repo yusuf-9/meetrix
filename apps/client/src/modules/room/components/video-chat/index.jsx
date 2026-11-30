@@ -24,8 +24,8 @@ export function VideoChat({ joinCallAutomatically = false }) {
   const isHost = user?.isHost || false;
 
   // Get primary local feed for controls
-  const primaryLocalFeed = localFeeds.find(f => f.feedType === "camera") || localFeeds[0];
-  const screenFeed = localFeeds.find(f => f.feedType === "screenshare");
+  const primaryLocalFeed = localFeeds.find((f) => f.feedType === "camera") || localFeeds[0];
+  const screenFeed = localFeeds.find((f) => f.feedType === "screenshare");
   const isAudioEnabled = primaryLocalFeed?.audioEnabled ?? true;
   const isVideoEnabled = primaryLocalFeed?.videoEnabled ?? true;
   const isScreenSharing = !!screenFeed;
@@ -39,7 +39,7 @@ export function VideoChat({ joinCallAutomatically = false }) {
 
     updateConferenceState({
       step: "joined",
-      joinRequestState: { isLoading: true, error: null }
+      joinRequestState: { isLoading: true, error: null },
     });
 
     // Store the stream temporarily in room manager for WebRTC setup
@@ -56,7 +56,7 @@ export function VideoChat({ joinCallAutomatically = false }) {
       handRaised: false,
       stream,
       isLocal: true,
-      userName: "You"
+      userName: "You",
     };
 
     addLocalFeed(localFeed);
@@ -65,7 +65,7 @@ export function VideoChat({ joinCallAutomatically = false }) {
     roomManager.joinConferenceAsPublisher({
       feedType: "camera",
       audio: audioEnabled,
-      video: videoEnabled
+      video: videoEnabled,
     });
   };
 
@@ -75,11 +75,11 @@ export function VideoChat({ joinCallAutomatically = false }) {
       roomManager.sendMessage(EVENTS.TOGGLE_MEDIA_STREAM, {
         feedId: primaryLocalFeed.feedId,
         audio: newAudioState,
-        video: isVideoEnabled
+        video: isVideoEnabled,
       });
       // Optimistically update local state
       updateLocalFeed(primaryLocalFeed.feedId, {
-        audioEnabled: newAudioState
+        audioEnabled: newAudioState,
       });
     }
   };
@@ -90,11 +90,11 @@ export function VideoChat({ joinCallAutomatically = false }) {
       roomManager.sendMessage(EVENTS.TOGGLE_MEDIA_STREAM, {
         feedId: primaryLocalFeed.feedId,
         audio: isAudioEnabled,
-        video: newVideoState
+        video: newVideoState,
       });
       // Optimistically update local state
       updateLocalFeed(primaryLocalFeed.feedId, {
-        videoEnabled: newVideoState
+        videoEnabled: newVideoState,
       });
     }
   };
@@ -104,7 +104,7 @@ export function VideoChat({ joinCallAutomatically = false }) {
       // Get screen sharing stream
       const screenStream = await navigator.mediaDevices.getDisplayMedia({
         video: true,
-        audio: true
+        audio: true,
       });
 
       console.log("🖥️ Screen share stream obtained:", screenStream);
@@ -123,7 +123,7 @@ export function VideoChat({ joinCallAutomatically = false }) {
         handRaised: false,
         stream: screenStream,
         isLocal: true,
-        userName: "Your Screen"
+        userName: "Your Screen",
       };
 
       addLocalFeed(screenFeed);
@@ -132,7 +132,7 @@ export function VideoChat({ joinCallAutomatically = false }) {
       roomManager.joinConferenceAsPublisher({
         feedType: "screenshare",
         audio: true,
-        video: true
+        video: true,
       });
 
       // Handle screen share ended (when user stops sharing from browser)
@@ -140,7 +140,6 @@ export function VideoChat({ joinCallAutomatically = false }) {
         console.log("🖥️ Screen share ended by user");
         handleStopScreenShare();
       };
-
     } catch (error) {
       console.error("❌ Failed to start screen share:", error);
     }
@@ -148,11 +147,11 @@ export function VideoChat({ joinCallAutomatically = false }) {
 
   const handleStopScreenShare = () => {
     // Find screen share feed
-    const screenFeed = localFeeds.find(feed => feed.feedType === "screenshare");
+    const screenFeed = localFeeds.find((feed) => feed.feedType === "screenshare");
     if (screenFeed) {
       // Stop the stream
       if (screenFeed.stream) {
-        screenFeed.stream.getTracks().forEach(track => {
+        screenFeed.stream.getTracks().forEach((track) => {
           track.stop();
           console.log(`🛑 Stopped screen share ${track.kind} track`);
         });
@@ -167,9 +166,9 @@ export function VideoChat({ joinCallAutomatically = false }) {
 
   const handleLeaveCall = () => {
     // Stop local media streams before leaving
-    localFeeds.forEach(feed => {
+    localFeeds.forEach((feed) => {
       if (feed.stream) {
-        feed.stream.getTracks().forEach(track => {
+        feed.stream.getTracks().forEach((track) => {
           track.stop();
           console.log(`🛑 Stopped ${track.kind} track`);
         });
@@ -186,7 +185,7 @@ export function VideoChat({ joinCallAutomatically = false }) {
 
   // Function to get member name by user ID
   const getMemberNameByUserId = (userId) => {
-    const member = members.find(m => m.id === userId);
+    const member = members.find((m) => m.id === userId);
     return member ? member.name : `User ${userId}`;
   };
 
@@ -198,21 +197,21 @@ export function VideoChat({ joinCallAutomatically = false }) {
         await roomManager.sendScreenshotNotification({
           feedId,
           userId,
-          timestamp: Date.now()
+          timestamp: Date.now(),
         });
         console.log(`📸 Screenshot notification sent for ${getMemberNameByUserId(userId)}`);
 
         // Show notification
         addNotification({
-          type: 'screenshot',
-          title: 'Screenshot Captured',
+          type: "screenshot",
+          title: "Screenshot Captured",
           message: `Screenshot of ${getMemberNameByUserId(userId)} has been taken`,
-          timestamp: Date.now()
+          timestamp: Date.now(),
         });
 
         // TODO: Implement actual screenshot capture using canvas
       } catch (error) {
-        console.error('Failed to send screenshot notification:', error);
+        console.error("Failed to send screenshot notification:", error);
       }
     }
   };
@@ -226,18 +225,18 @@ export function VideoChat({ joinCallAutomatically = false }) {
 
         // Show notification
         addNotification({
-          type: 'moderation',
-          title: 'Feed Moderated',
+          type: "moderation",
+          title: "Feed Moderated",
           message: `${getMemberNameByUserId(userId)}'s feed has been moderated`,
-          timestamp: Date.now()
+          timestamp: Date.now(),
         });
       } catch (error) {
-        console.error('Failed to moderate feed:', error);
+        console.error("Failed to moderate feed:", error);
         addNotification({
-          type: 'warning',
-          title: 'Moderation Failed',
+          type: "warning",
+          title: "Moderation Failed",
           message: `Failed to moderate ${getMemberNameByUserId(userId)}'s feed`,
-          timestamp: Date.now()
+          timestamp: Date.now(),
         });
       }
     }
@@ -249,20 +248,20 @@ export function VideoChat({ joinCallAutomatically = false }) {
       try {
         await roomManager.configureFeed(feedId, simulcast, resolutions);
         console.log(`⚙️ Configured feed ${feedId}:`, { simulcast, resolutions });
-        
+
         addNotification({
-          type: 'success',
-          title: 'Feed Configured',
-          message: simulcast ? 'Multiple quality streams enabled' : 'Single stream mode enabled',
-          timestamp: Date.now()
+          type: "success",
+          title: "Feed Configured",
+          message: simulcast ? "Multiple quality streams enabled" : "Single stream mode enabled",
+          timestamp: Date.now(),
         });
       } catch (error) {
-        console.error('Failed to configure feed:', error);
+        console.error("Failed to configure feed:", error);
         addNotification({
-          type: 'warning',
-          title: 'Configuration Failed',
-          message: 'Failed to update feed settings',
-          timestamp: Date.now()
+          type: "warning",
+          title: "Configuration Failed",
+          message: "Failed to update feed settings",
+          timestamp: Date.now(),
         });
       }
     }
@@ -274,20 +273,20 @@ export function VideoChat({ joinCallAutomatically = false }) {
       try {
         await roomManager.configureFeedSubscription(feedId, resolution);
         console.log(`📺 Configured subscription to feed ${feedId}:`, { resolution });
-        
+
         addNotification({
-          type: 'success',
-          title: 'Subscription Updated',
-          message: `Switched to ${resolution === 'h' ? 'high' : resolution === 'm' ? 'medium' : 'low'} quality`,
-          timestamp: Date.now()
+          type: "success",
+          title: "Subscription Updated",
+          message: `Switched to ${resolution === "h" ? "high" : resolution === "m" ? "medium" : "low"} quality`,
+          timestamp: Date.now(),
         });
       } catch (error) {
-        console.error('Failed to configure feed subscription:', error);
+        console.error("Failed to configure feed subscription:", error);
         addNotification({
-          type: 'warning',
-          title: 'Configuration Failed',
-          message: 'Failed to update video quality',
-          timestamp: Date.now()
+          type: "warning",
+          title: "Configuration Failed",
+          message: "Failed to update video quality",
+          timestamp: Date.now(),
         });
       }
     }
@@ -320,8 +319,10 @@ export function VideoChat({ joinCallAutomatically = false }) {
       <>
         <Notifications />
         <RequestCamera
-          onJoin={(stream, audioEnabled, videoEnabled) => joinCall(stream, audioEnabled, videoEnabled)}
-          membersInCall={members.filter(m => m.joinedCall).length}
+          onJoin={(stream, audioEnabled, videoEnabled) =>
+            joinCall(stream, audioEnabled, videoEnabled)
+          }
+          membersInCall={members.filter((m) => m.joinedCall).length}
           isLoading={conferenceState.joinRequestState.isLoading}
           error={conferenceState.joinRequestState.error}
         />
@@ -334,15 +335,15 @@ export function VideoChat({ joinCallAutomatically = false }) {
   const isCompact = totalParticipants > 6;
 
   const getGridClass = (count) => {
-    if (count <= 1)  return "h-full grid-cols-1";
-    if (count <= 2)  return "h-full grid-cols-2";
-    if (count <= 4)  return "h-full grid-cols-2";
-    if (count <= 6)  return "h-full grid-cols-3";
+    if (count <= 1) return "h-full grid-cols-1";
+    if (count <= 2) return "h-full grid-cols-2";
+    if (count <= 4) return "h-full grid-cols-2";
+    if (count <= 6) return "h-full grid-cols-3";
     // Compact scrollable grid — no fixed rows, tiles use aspect-video
     if (count <= 12) return "content-start grid-cols-4";
     if (count <= 20) return "content-start grid-cols-5";
     if (count <= 30) return "content-start grid-cols-6";
-    return           "content-start grid-cols-7";
+    return "content-start grid-cols-7";
   };
 
   return (
@@ -359,11 +360,17 @@ export function VideoChat({ joinCallAutomatically = false }) {
           {/* Render all feeds */}
           {allFeeds.map((feed) => (
             <VideoFeed
-              key={`${feed.isLocal ? 'local' : 'remote'}-${feed.feedId}`}
+              key={`${feed.isLocal ? "local" : "remote"}-${feed.feedId}`}
               audioEnabled={feed.audioEnabled}
               videoEnabled={feed.videoEnabled}
               videoStream={feed.stream}
-              userName={feed.isLocal ? (feed.feedType === "screenshare" ? "Your Screen" : "You") : getMemberNameByUserId(feed.userId)}
+              userName={
+                feed.isLocal
+                  ? feed.feedType === "screenshare"
+                    ? "Your Screen"
+                    : "You"
+                  : getMemberNameByUserId(feed.userId)
+              }
               isLocal={feed.isLocal}
               handRaised={feed.handRaised}
               feedType={feed.feedType}
@@ -400,19 +407,15 @@ export function VideoChat({ joinCallAutomatically = false }) {
           {/* Mute/Unmute Button */}
           <button
             onClick={handleAudioToggle}
-            className={`group relative flex items-center justify-center w-14 h-14 rounded-full transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 ${!isAudioEnabled
-              ? "bg-red-600 hover:bg-red-700 text-white ring-2 ring-red-500/50"
-              : "bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white ring-2 ring-slate-600/50"
-              }`}
+            className={`group relative flex items-center justify-center w-14 h-14 rounded-full transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 ${
+              !isAudioEnabled
+                ? "bg-red-600 hover:bg-red-700 text-white ring-2 ring-red-500/50"
+                : "bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white ring-2 ring-slate-600/50"
+            }`}
             title={!isAudioEnabled ? "Unmute" : "Mute"}
           >
             {!isAudioEnabled ? (
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -427,12 +430,7 @@ export function VideoChat({ joinCallAutomatically = false }) {
                 />
               </svg>
             ) : (
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -447,19 +445,15 @@ export function VideoChat({ joinCallAutomatically = false }) {
           {/* Video Toggle Button */}
           <button
             onClick={handleVideoToggle}
-            className={`group relative flex items-center justify-center w-14 h-14 rounded-full transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 ${!isVideoEnabled
-              ? "bg-orange-600 hover:bg-orange-700 text-white ring-2 ring-orange-500/50"
-              : "bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white ring-2 ring-slate-600/50"
-              }`}
+            className={`group relative flex items-center justify-center w-14 h-14 rounded-full transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 ${
+              !isVideoEnabled
+                ? "bg-orange-600 hover:bg-orange-700 text-white ring-2 ring-orange-500/50"
+                : "bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white ring-2 ring-slate-600/50"
+            }`}
             title={isVideoEnabled ? "Hide Video" : "Show Video"}
           >
             {isVideoEnabled ? (
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -468,12 +462,7 @@ export function VideoChat({ joinCallAutomatically = false }) {
                 />
               </svg>
             ) : (
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -494,18 +483,14 @@ export function VideoChat({ joinCallAutomatically = false }) {
           {/* Screen Share Button */}
           <button
             onClick={isScreenSharing ? handleStopScreenShare : handleScreenShare}
-            className={`group relative flex items-center justify-center w-14 h-14 rounded-full transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 ${isScreenSharing
-              ? "bg-blue-600 hover:bg-blue-700 text-white ring-2 ring-blue-500/50"
-              : "bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white ring-2 ring-slate-600/50"
-              }`}
+            className={`group relative flex items-center justify-center w-14 h-14 rounded-full transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 ${
+              isScreenSharing
+                ? "bg-blue-600 hover:bg-blue-700 text-white ring-2 ring-blue-500/50"
+                : "bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white ring-2 ring-slate-600/50"
+            }`}
             title={isScreenSharing ? "Stop Screen Share" : "Share Screen"}
           >
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -542,18 +527,14 @@ export function VideoChat({ joinCallAutomatically = false }) {
                   console.error("Failed to toggle hand:", error);
                 }
               }}
-              className={`group relative flex items-center justify-center w-14 h-14 rounded-full transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 ${primaryLocalFeed.handRaised
-                ? "bg-yellow-600 hover:bg-yellow-700 text-white ring-2 ring-yellow-500/50"
-                : "bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white ring-2 ring-slate-600/50"
-                }`}
+              className={`group relative flex items-center justify-center w-14 h-14 rounded-full transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 ${
+                primaryLocalFeed.handRaised
+                  ? "bg-yellow-600 hover:bg-yellow-700 text-white ring-2 ring-yellow-500/50"
+                  : "bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white ring-2 ring-slate-600/50"
+              }`}
               title={primaryLocalFeed.handRaised ? "Lower Hand" : "Raise Hand"}
             >
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -580,7 +561,7 @@ export function VideoChat({ joinCallAutomatically = false }) {
                 emoji: randomReaction,
                 userId: user?.id,
                 feedId: primaryLocalFeed?.feedId,
-                timestamp: Date.now()
+                timestamp: Date.now(),
               });
             }}
             className="group relative flex items-center justify-center w-14 h-14 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white ring-2 ring-slate-600/50 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105"
@@ -596,12 +577,7 @@ export function VideoChat({ joinCallAutomatically = false }) {
             className="group relative flex items-center justify-center w-14 h-14 rounded-full bg-red-600 hover:bg-red-700 text-white transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 ring-2 ring-red-500/50"
             title="Leave Call"
           >
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"

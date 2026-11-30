@@ -1,7 +1,7 @@
 export async function retryPromiseIfFails<T>(
   promiseFn: () => Promise<T>,
   retries: number = 2,
-  delay: number = 500
+  delay: number = 500,
 ): Promise<T> {
   let attempt = 1;
 
@@ -11,9 +11,13 @@ export async function retryPromiseIfFails<T>(
     } catch (error) {
       attempt++;
       if (attempt > retries) {
-        throw new Error(error instanceof Error ? error.message : `Failed to perform action after ${retries} attempts`);
+        throw new Error(
+          error instanceof Error
+            ? error.message
+            : `Failed to perform action after ${retries} attempts`,
+        );
       }
-      await new Promise(resolve => setTimeout(resolve, delay)); // Wait before retrying
+      await new Promise((resolve) => setTimeout(resolve, delay)); // Wait before retrying
     }
   }
 

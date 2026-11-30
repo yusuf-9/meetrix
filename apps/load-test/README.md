@@ -18,6 +18,7 @@ This tool simulates multiple video call participants to test the performance and
 ## Installation
 
 1. Navigate to the load-test directory:
+
    ```bash
    cd load-test
    ```
@@ -30,11 +31,13 @@ This tool simulates multiple video call participants to test the performance and
 ## Usage
 
 Run the load test tool:
+
 ```bash
 npm start
 ```
 
 The tool will prompt you for:
+
 - **Target URL**: The video call application URL to test
 - **Number of Bots**: How many simulated participants to create
 
@@ -58,6 +61,7 @@ The tool will prompt you for:
 ## Configuration
 
 The tool uses these default settings:
+
 - **Join Button Selector**: `#join-call-btn`
 - **Bot Stagger Delay**: 3 seconds between bot launches
 - **Status Update Interval**: 30 seconds
@@ -66,6 +70,7 @@ The tool uses these default settings:
 ## Cleanup
 
 The tool automatically cleans up resources on exit:
+
 - Closes all bot tabs
 - Terminates the shared browser
 - Handles SIGINT and SIGTERM signals
@@ -75,22 +80,25 @@ The tool automatically cleans up resources on exit:
 ### Common Issues
 
 **"Join button not found"**
+
 - Verify the target URL is correct
 - Check if the join button selector (`#join-call-btn`) matches your application
 
 **"Browser launch failed"**
+
 - Ensure sufficient system resources are available
 - Try reducing the number of bots
 - Check Puppeteer installation
 
 **High CPU usage**
+
 - Reduce the number of concurrent bots
 - Check system resource availability
 - Consider running on a more powerful machine
 
 ## System Requirements
 
-- Node.js 16+ 
+- Node.js 16+
 - Sufficient RAM (recommended: 2GB+ for 10+ bots)
 - CPU resources for browser instances
 - Network bandwidth for video streaming simulation

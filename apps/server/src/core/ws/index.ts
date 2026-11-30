@@ -6,7 +6,13 @@ import crypto from "crypto";
 import fs from "node:fs";
 import path from "node:path";
 import AuthService from "../auth/index.js";
-import { AuthenticatedWebSocket, ServerToClientMessages, PubSubMessage, User, Message } from "./types.js";
+import {
+  AuthenticatedWebSocket,
+  ServerToClientMessages,
+  PubSubMessage,
+  User,
+  Message,
+} from "./types.js";
 import {
   validateClientMessage,
   validatePubSubRoomBroadcast,
@@ -21,7 +27,7 @@ import { messages } from "../database/schema.js";
 import { CHANNELS, EVENTS } from "./constants.js";
 import SfuManager from "../sfu-manager/index.js";
 import ConfigService from "../config/index.js";
-import { createUserFriendlyErrorMessage } from "./utils.js"
+import { createUserFriendlyErrorMessage } from "./utils.js";
 import { extract } from "../../lib/rtcstats-features/index.js";
 
 export default class SocketServer {
@@ -41,7 +47,7 @@ export default class SocketServer {
     authService: AuthService,
     dbService: DatabaseService,
     pubSubService: PubSubService,
-    configService: ConfigService
+    configService: ConfigService,
   ) {
     this.authService = authService;
     this.dbService = dbService;
@@ -58,7 +64,7 @@ export default class SocketServer {
       this.configService,
       this.emitSfuEvent.bind(this),
       this.emitToRoom.bind(this),
-      this.getIceConfig.bind(this)
+      this.getIceConfig.bind(this),
     );
   }
 
@@ -69,16 +75,19 @@ export default class SocketServer {
   }
 
   private setupPubSubHandlers(): void {
-    this.pubSubService.subscribeJSON(CHANNELS.ROOM_BROADCASTS_CHANNEL, this.handleRoomBroadcast.bind(this));
+    this.pubSubService.subscribeJSON(
+      CHANNELS.ROOM_BROADCASTS_CHANNEL,
+      this.handleRoomBroadcast.bind(this),
+    );
   }
 
   private initializeRtcStatsFile(userId: string, roomId: string): void {
     const uploadDir = this.configService.rtcStats.uploadDir;
     const filePath = path.join(uploadDir, `${userId}.log`);
-    const writeStream = fs.createWriteStream(filePath, { flags: 'w' });
+    const writeStream = fs.createWriteStream(filePath, { flags: "w" });
 
-    writeStream.write('RTCStatsDump\n');
-    writeStream.write(JSON.stringify({ startTime: Date.now(), userId, roomId }) + '\n');
+    writeStream.write("RTCStatsDump\n");
+    writeStream.write(JSON.stringify({ startTime: Date.now(), userId, roomId }) + "\n");
 
     this.rtcStatsWriteStreams.set(userId, writeStream);
     this.rtcStatsLastMessageTime.set(userId, Date.now());
@@ -91,7 +100,9 @@ export default class SocketServer {
     if (!writeStream) return;
 
     const lastMessage = this.rtcStatsLastMessageTime.get(userId) || Date.now();
-    writeStream.write(JSON.stringify(['close', null, closeCode || null, Date.now() - lastMessage]) + '\n');
+    writeStream.write(
+      JSON.stringify(["close", null, closeCode || null, Date.now() - lastMessage]) + "\n",
+    );
 
     const filePath = path.join(this.configService.rtcStats.uploadDir, `${userId}.log`);
 
@@ -116,7 +127,7 @@ export default class SocketServer {
         roomId: validatedData.roomId,
         messageType: validatedData.message.type,
         excludeId: validatedData.excludeId,
-        onlyUsersInCall: validatedData.onlyUsersInCall
+        onlyUsersInCall: validatedData.onlyUsersInCall,
       });
 
       // Get appropriate users based on onlyUsersInCall flag
@@ -129,17 +140,22 @@ export default class SocketServer {
         data: validatedData.message.data,
       } as ServerToClientMessages["BASE"]);
 
-      console.log(`📢 Broadcasting to ${validatedData.onlyUsersInCall ? 'users in call' : 'connected users'} in room ${validatedData.roomId}:`, {
-        targetCount: targetUsers.length,
-        messageType: validatedData.message.type,
-      });
+      console.log(
+        `📢 Broadcasting to ${validatedData.onlyUsersInCall ? "users in call" : "connected users"} in room ${validatedData.roomId}:`,
+        {
+          targetCount: targetUsers.length,
+          messageType: validatedData.message.type,
+        },
+      );
 
       for (const user of targetUsers) {
         if (user.id === validatedData.excludeId) continue;
 
         const ws = this.wsConnections.get(user.id);
         if (ws && ws.readyState === WebSocket.OPEN) {
-          console.log(`📤 Broadcasting to user ${user.id} (${validatedData.onlyUsersInCall ? 'in call' : 'connected'})`);
+          console.log(
+            `📤 Broadcasting to user ${user.id} (${validatedData.onlyUsersInCall ? "in call" : "connected"})`,
+          );
           ws.send(message);
         }
       }
@@ -159,7 +175,7 @@ export default class SocketServer {
   public async emitSfuEvent<T extends keyof ServerToClientMessages>(
     userToEmitToId: string,
     eventName: T,
-    eventData?: ServerToClientMessages[T] extends { data: infer D } ? D : undefined
+    eventData?: ServerToClientMessages[T] extends { data: infer D } ? D : undefined,
   ) {
     console.log(`📤 Emitting SFU event to user ${userToEmitToId}:`, {
       event: eventName,
@@ -178,7 +194,10 @@ export default class SocketServer {
     }
   }
 
-  private async handleConnection(ws: AuthenticatedWebSocket, req: http.IncomingMessage): Promise<void> {
+  private async handleConnection(
+    ws: AuthenticatedWebSocket,
+    req: http.IncomingMessage,
+  ): Promise<void> {
     console.log(`✅ WebSocket connected [userId: ${ws.userId}]`);
 
     try {
@@ -200,9 +219,9 @@ export default class SocketServer {
       this.initializeRtcStatsFile(ws.userId, ws.roomId);
 
       // Set up event listeners with error boundaries
-      ws.on("message", data => this.handleMessageWithErrorBoundary(ws, data as any));
+      ws.on("message", (data) => this.handleMessageWithErrorBoundary(ws, data as any));
       ws.on("close", (code) => this.handleDisconnect(ws, code));
-      ws.on("error", error => this.handleSocketError(ws, error));
+      ws.on("error", (error) => this.handleSocketError(ws, error));
 
       // Send connection confirmation
       console.log(`📤 Sending connection confirmation to user ${ws.userId}`);
@@ -210,7 +229,7 @@ export default class SocketServer {
         JSON.stringify({
           type: EVENTS.CONNECTED,
           data: { ...dbUser, connected: true },
-        } as ServerToClientMessages[typeof EVENTS.CONNECTED])
+        } as ServerToClientMessages[typeof EVENTS.CONNECTED]),
       );
 
       // Notify other users in the room
@@ -224,7 +243,7 @@ export default class SocketServer {
 
   private createSocketErrorBoundary<T extends any[]>(
     ws: AuthenticatedWebSocket,
-    handler: (...args: T) => void | Promise<void>
+    handler: (...args: T) => void | Promise<void>,
   ) {
     return async (...args: T) => {
       try {
@@ -243,7 +262,7 @@ export default class SocketServer {
 
   private async handleMessageWithErrorBoundary(
     ws: AuthenticatedWebSocket,
-    data: ReturnType<typeof JSON.stringify>
+    data: ReturnType<typeof JSON.stringify>,
   ): Promise<void> {
     this.createSocketErrorBoundary(ws, async () => {
       try {
@@ -277,7 +296,10 @@ export default class SocketServer {
     })();
   }
 
-  private async routeMessage(ws: AuthenticatedWebSocket, message: ClientToServerMessage): Promise<void> {
+  private async routeMessage(
+    ws: AuthenticatedWebSocket,
+    message: ClientToServerMessage,
+  ): Promise<void> {
     console.log(`🔄 Routing message for user ${ws.userId}:`, {
       type: message.type,
     });
@@ -293,7 +315,10 @@ export default class SocketServer {
         this.handlePing(ws);
         break;
       case EVENTS.JOIN_CONFERENCE_AS_PUBLISHER:
-        this.handleJoinConference(ws, message as ClientToServerMessages[typeof EVENTS.JOIN_CONFERENCE_AS_PUBLISHER]);
+        this.handleJoinConference(
+          ws,
+          message as ClientToServerMessages[typeof EVENTS.JOIN_CONFERENCE_AS_PUBLISHER],
+        );
         break;
       case EVENTS.SUBSCRIBE_TO_USER_FEED:
         this.handleSubscribeToUserFeed(ws, message.data);
@@ -386,7 +411,7 @@ export default class SocketServer {
         JSON.stringify({
           type: EVENTS.MESSAGE_SENT,
           data: savedMessage[0] as unknown,
-        } as ServerToClientMessages[typeof EVENTS.MESSAGE_SENT])
+        } as ServerToClientMessages[typeof EVENTS.MESSAGE_SENT]),
       );
 
       // Broadcast to other users in room
@@ -394,37 +419,60 @@ export default class SocketServer {
     })();
   }
 
-  private handleJoinConference(ws: AuthenticatedWebSocket, message: ClientToServerMessages[typeof EVENTS.JOIN_CONFERENCE_AS_PUBLISHER]): void {
+  private handleJoinConference(
+    ws: AuthenticatedWebSocket,
+    message: ClientToServerMessages[typeof EVENTS.JOIN_CONFERENCE_AS_PUBLISHER],
+  ): void {
     this.createSocketErrorBoundary(ws, async () => {
       const feedType = message.data?.feedType || "camera";
       const audioEnabled = message.data?.audio ?? true;
       const videoEnabled = message.data?.video ?? true;
       const simulcastEnabled = message.data?.simulcast ?? false;
       const simulcastResolutions = message.data?.resolutions || null;
-      
-      console.log(`🎥 User ${ws.userId} joining conference in room ${ws.roomId} with feedType: ${feedType}, audio: ${audioEnabled}, video: ${videoEnabled}, simulcast: ${simulcastEnabled}, resolutions: ${simulcastResolutions ? JSON.stringify(simulcastResolutions) : 'none'}`);
-      
+
+      console.log(
+        `🎥 User ${ws.userId} joining conference in room ${ws.roomId} with feedType: ${feedType}, audio: ${audioEnabled}, video: ${videoEnabled}, simulcast: ${simulcastEnabled}, resolutions: ${simulcastResolutions ? JSON.stringify(simulcastResolutions) : "none"}`,
+      );
+
       // Store simulcast preferences for when the media handle gets created
       // The actual simulcast data will be stored when the SFU creates the handle
-      await this.sfuManager.handleJoinConference(ws.userId!, ws.roomId!, feedType, audioEnabled, videoEnabled, simulcastEnabled, simulcastResolutions);
+      await this.sfuManager.handleJoinConference(
+        ws.userId!,
+        ws.roomId!,
+        feedType,
+        audioEnabled,
+        videoEnabled,
+        simulcastEnabled,
+        simulcastResolutions,
+      );
     })();
   }
 
-  private handleSubscribeToUserFeed(ws: AuthenticatedWebSocket, data: ClientToServerMessages[typeof EVENTS.SUBSCRIBE_TO_USER_FEED]["data"]): void {
+  private handleSubscribeToUserFeed(
+    ws: AuthenticatedWebSocket,
+    data: ClientToServerMessages[typeof EVENTS.SUBSCRIBE_TO_USER_FEED]["data"],
+  ): void {
     this.createSocketErrorBoundary(ws, async () => {
       const feedId = data.feedId;
       const preferredResolution = data.resolution || null;
-      
-      console.log(`📺 User ${ws.userId} subscribing to feed ${feedId} with resolution preference: ${preferredResolution || 'auto'}`);
-      
+
+      console.log(
+        `📺 User ${ws.userId} subscribing to feed ${feedId} with resolution preference: ${preferredResolution || "auto"}`,
+      );
+
       // Store the resolution preference for when the subscriber handle gets created
-      await this.sfuManager.handleSubscribeToUserFeed(ws.userId!, ws.roomId!, feedId, preferredResolution);
+      await this.sfuManager.handleSubscribeToUserFeed(
+        ws.userId!,
+        ws.roomId!,
+        feedId,
+        preferredResolution,
+      );
     })();
   }
 
   private handleSendOfferForPublishing(
     ws: AuthenticatedWebSocket,
-    data: ClientToServerMessages[typeof EVENTS.SEND_OFFER_FOR_PUBLISHING]["data"]
+    data: ClientToServerMessages[typeof EVENTS.SEND_OFFER_FOR_PUBLISHING]["data"],
   ): void {
     this.createSocketErrorBoundary(ws, async () => {
       console.log(`📤 User ${ws.userId} sending offer for publishing`);
@@ -434,7 +482,7 @@ export default class SocketServer {
 
   private handleSendIceCandidates(
     ws: AuthenticatedWebSocket,
-    data: ClientToServerMessages[typeof EVENTS.SEND_ICE_CANDIDATES]["data"]
+    data: ClientToServerMessages[typeof EVENTS.SEND_ICE_CANDIDATES]["data"],
   ): void {
     this.createSocketErrorBoundary(ws, async () => {
       console.log(`🧊 User ${ws.userId} sending ICE candidate`);
@@ -444,7 +492,7 @@ export default class SocketServer {
 
   private handleSendIceCandidateCompleted(
     ws: AuthenticatedWebSocket,
-    data: ClientToServerMessages[typeof EVENTS.SEND_ICE_CANDIDATE_COMPLETED]["data"]
+    data: ClientToServerMessages[typeof EVENTS.SEND_ICE_CANDIDATE_COMPLETED]["data"],
   ): void {
     this.createSocketErrorBoundary(ws, async () => {
       console.log(`✅ User ${ws.userId} completed ICE candidate gathering`);
@@ -454,7 +502,7 @@ export default class SocketServer {
 
   private handleSendAnswerForSubscribing(
     ws: AuthenticatedWebSocket,
-    data: ClientToServerMessages[typeof EVENTS.SEND_ANSWER_FOR_SUBSCRIBING]["data"]
+    data: ClientToServerMessages[typeof EVENTS.SEND_ANSWER_FOR_SUBSCRIBING]["data"],
   ): void {
     this.createSocketErrorBoundary(ws, async () => {
       console.log(`📥 User ${ws.userId} sending answer for subscribing`);
@@ -469,7 +517,10 @@ export default class SocketServer {
     })();
   }
 
-  private handleUnpublishFeed(ws: AuthenticatedWebSocket, data: ClientToServerMessages[typeof EVENTS.UNPUBLISH_FEED]["data"]): void {
+  private handleUnpublishFeed(
+    ws: AuthenticatedWebSocket,
+    data: ClientToServerMessages[typeof EVENTS.UNPUBLISH_FEED]["data"],
+  ): void {
     this.createSocketErrorBoundary(ws, async () => {
       console.log(`📤 User ${ws.userId} unpublishing feed:`, data);
       await this.sfuManager.handleUnpublishFeed(ws.userId!, ws.roomId!, data);
@@ -507,7 +558,7 @@ export default class SocketServer {
       ws.send(
         JSON.stringify({
           type: EVENTS.SCREENSHOT_TAKEN,
-        } as ServerToClientMessages[typeof EVENTS.SCREENSHOT_TAKEN])
+        } as ServerToClientMessages[typeof EVENTS.SCREENSHOT_TAKEN]),
       );
 
       // Broadcast to other users in call only
@@ -518,7 +569,7 @@ export default class SocketServer {
           userId: ws.userId!,
         },
         ws.userId,
-        true // onlyUsersInCall
+        true, // onlyUsersInCall
       );
 
       console.log(`📢 Screenshot notification broadcasted to users in call in room ${ws.roomId}`);
@@ -542,7 +593,7 @@ export default class SocketServer {
       ws.send(
         JSON.stringify({
           type: EVENTS.REACTION_SENT,
-        } as ServerToClientMessages[typeof EVENTS.REACTION_SENT])
+        } as ServerToClientMessages[typeof EVENTS.REACTION_SENT]),
       );
 
       // Broadcast to other users in call only
@@ -554,14 +605,17 @@ export default class SocketServer {
           reaction: reaction,
         },
         ws.userId,
-        true // onlyUsersInCall
+        true, // onlyUsersInCall
       );
 
       console.log(`📢 Reaction "${reaction}" broadcasted to users in call in room ${ws.roomId}`);
     })();
   }
 
-  private async handleRaiseHand(ws: AuthenticatedWebSocket, data: { feedId: number }): Promise<void> {
+  private async handleRaiseHand(
+    ws: AuthenticatedWebSocket,
+    data: { feedId: number },
+  ): Promise<void> {
     this.createSocketErrorBoundary(ws, async () => {
       console.log(`✋ User ${ws.userId} raised hand for feed ${data.feedId} in room ${ws.roomId}`);
 
@@ -576,19 +630,25 @@ export default class SocketServer {
       }
 
       // Verify the feedId belongs to this user
-      const mediaHandle = await this.dbService.mediaRoomRepository.getPubHandleByFeedId(data.feedId);
+      const mediaHandle = await this.dbService.mediaRoomRepository.getPubHandleByFeedId(
+        data.feedId,
+      );
       if (!mediaHandle || mediaHandle.userId !== ws.userId) {
         throw new Error("Feed does not belong to user or feed not found");
       }
 
       // Update hand raised flag in database
-      await this.dbService.mediaRoomRepository.updateHandRaisedStatus(data.feedId, ws.userId!, true);
+      await this.dbService.mediaRoomRepository.updateHandRaisedStatus(
+        data.feedId,
+        ws.userId!,
+        true,
+      );
 
       // Send confirmation to sender
       ws.send(
         JSON.stringify({
           type: EVENTS.HAND_RAISED,
-        } as ServerToClientMessages[typeof EVENTS.HAND_RAISED])
+        } as ServerToClientMessages[typeof EVENTS.HAND_RAISED]),
       );
 
       // Broadcast to other users in call only
@@ -600,14 +660,19 @@ export default class SocketServer {
           feedId: data.feedId,
         },
         ws.userId,
-        true // onlyUsersInCall
+        true, // onlyUsersInCall
       );
 
-      console.log(`📢 Hand raised by user ${ws.userId} for feed ${data.feedId} broadcasted to users in call in room ${ws.roomId}`);
+      console.log(
+        `📢 Hand raised by user ${ws.userId} for feed ${data.feedId} broadcasted to users in call in room ${ws.roomId}`,
+      );
     })();
   }
 
-  private async handleLowerHand(ws: AuthenticatedWebSocket, data: { feedId: number }): Promise<void> {
+  private async handleLowerHand(
+    ws: AuthenticatedWebSocket,
+    data: { feedId: number },
+  ): Promise<void> {
     this.createSocketErrorBoundary(ws, async () => {
       console.log(`👇 User ${ws.userId} lowered hand for feed ${data.feedId} in room ${ws.roomId}`);
 
@@ -622,19 +687,25 @@ export default class SocketServer {
       }
 
       // Verify the feedId belongs to this user
-      const mediaHandle = await this.dbService.mediaRoomRepository.getPubHandleByFeedId(data.feedId);
+      const mediaHandle = await this.dbService.mediaRoomRepository.getPubHandleByFeedId(
+        data.feedId,
+      );
       if (!mediaHandle || mediaHandle.userId !== ws.userId) {
         throw new Error("Feed does not belong to user or feed not found");
       }
 
       // Update hand raised flag in database
-      await this.dbService.mediaRoomRepository.updateHandRaisedStatus(data.feedId, ws.userId!, false);
+      await this.dbService.mediaRoomRepository.updateHandRaisedStatus(
+        data.feedId,
+        ws.userId!,
+        false,
+      );
 
       // Send confirmation to sender
       ws.send(
         JSON.stringify({
           type: EVENTS.HAND_LOWERED,
-        } as ServerToClientMessages[typeof EVENTS.HAND_LOWERED])
+        } as ServerToClientMessages[typeof EVENTS.HAND_LOWERED]),
       );
 
       // Broadcast to other users in call only
@@ -646,16 +717,23 @@ export default class SocketServer {
           feedId: data.feedId,
         },
         ws.userId,
-        true // onlyUsersInCall
+        true, // onlyUsersInCall
       );
 
-      console.log(`📢 Hand lowered by user ${ws.userId} broadcasted to users in call in room ${ws.roomId}`);
+      console.log(
+        `📢 Hand lowered by user ${ws.userId} broadcasted to users in call in room ${ws.roomId}`,
+      );
     })();
   }
 
-  private async handleModerateFeed(ws: AuthenticatedWebSocket, data: { feedId: number }): Promise<void> {
+  private async handleModerateFeed(
+    ws: AuthenticatedWebSocket,
+    data: { feedId: number },
+  ): Promise<void> {
     this.createSocketErrorBoundary(ws, async () => {
-      console.log(`🔨 User ${ws.userId} attempting to moderate feed ${data.feedId} in room ${ws.roomId}`);
+      console.log(
+        `🔨 User ${ws.userId} attempting to moderate feed ${data.feedId} in room ${ws.roomId}`,
+      );
 
       // Check if user is the room host
       const isHost = await this.dbService.roomRepository.isUserRoomHost(ws.roomId!, ws.userId!);
@@ -689,7 +767,7 @@ export default class SocketServer {
           data: {
             feedId: data.feedId,
           },
-        } as ServerToClientMessages[typeof EVENTS.MODERATION_SUCCESS])
+        } as ServerToClientMessages[typeof EVENTS.MODERATION_SUCCESS]),
       );
 
       // Send notification to the user whose feed was moderated
@@ -708,7 +786,7 @@ export default class SocketServer {
           hostId: ws.userId!,
         },
         ws.userId, // exclude host
-        true // onlyUsersInCall
+        true, // onlyUsersInCall
       );
 
       // Also broadcast that the feed was unpublished
@@ -720,19 +798,28 @@ export default class SocketServer {
           userId: feedUserId,
         },
         feedUserId, // exclude user whose feed was moderated
-        true // onlyUsersInCall
+        true, // onlyUsersInCall
       );
 
-      console.log(`📢 Feed ${data.feedId} moderated by host ${ws.userId} - notifications sent to all parties`);
+      console.log(
+        `📢 Feed ${data.feedId} moderated by host ${ws.userId} - notifications sent to all parties`,
+      );
     })();
   }
 
-  private async handleConfigureFeed(ws: AuthenticatedWebSocket, data: ClientToServerMessages[typeof EVENTS.CONFIGURE_FEED]['data']): Promise<void> {
+  private async handleConfigureFeed(
+    ws: AuthenticatedWebSocket,
+    data: ClientToServerMessages[typeof EVENTS.CONFIGURE_FEED]["data"],
+  ): Promise<void> {
     this.createSocketErrorBoundary(ws, async () => {
-      console.log(`🎛️ User ${ws.userId} configuring feed ${data.feedId} - simulcast: ${data.simulcast}, resolutions: ${data.resolutions ? JSON.stringify(data.resolutions) : 'none'}`);
+      console.log(
+        `🎛️ User ${ws.userId} configuring feed ${data.feedId} - simulcast: ${data.simulcast}, resolutions: ${data.resolutions ? JSON.stringify(data.resolutions) : "none"}`,
+      );
 
       // Verify the feedId belongs to this user
-      const mediaHandle = await this.dbService.mediaRoomRepository.getPubHandleByFeedId(data.feedId);
+      const mediaHandle = await this.dbService.mediaRoomRepository.getPubHandleByFeedId(
+        data.feedId,
+      );
       if (!mediaHandle || mediaHandle.userId !== ws.userId) {
         throw new Error("Feed does not belong to user or feed not found");
       }
@@ -741,7 +828,7 @@ export default class SocketServer {
       await this.dbService.mediaRoomRepository.updateMediaHandleSimulcast(
         mediaHandle.id,
         data.simulcast,
-        data.resolutions || null
+        data.resolutions || null,
       );
 
       // Send confirmation to user
@@ -753,7 +840,7 @@ export default class SocketServer {
             simulcast: data.simulcast,
             resolutions: data.resolutions || null,
           },
-        } as ServerToClientMessages[typeof EVENTS.FEED_CONFIGURED])
+        } as ServerToClientMessages[typeof EVENTS.FEED_CONFIGURED]),
       );
 
       // Broadcast configuration change to other users in call
@@ -767,16 +854,21 @@ export default class SocketServer {
           resolutions: data.resolutions || null,
         },
         ws.userId,
-        true // onlyUsersInCall
+        true, // onlyUsersInCall
       );
 
       console.log(`📢 Feed ${data.feedId} configuration updated and broadcasted to room`);
     })();
   }
 
-  private async handleConfigureFeedSubscription(ws: AuthenticatedWebSocket, data: ClientToServerMessages[typeof EVENTS.CONFIGURE_FEED_SUBSCRIPTION]['data']): Promise<void> {
+  private async handleConfigureFeedSubscription(
+    ws: AuthenticatedWebSocket,
+    data: ClientToServerMessages[typeof EVENTS.CONFIGURE_FEED_SUBSCRIPTION]["data"],
+  ): Promise<void> {
     this.createSocketErrorBoundary(ws, async () => {
-      console.log(`📺 User ${ws.userId} configuring subscription to feed ${data.feedId} - resolution: ${data.resolution}`);
+      console.log(
+        `📺 User ${ws.userId} configuring subscription to feed ${data.feedId} - resolution: ${data.resolution}`,
+      );
 
       // Check if user is in call
       const user = await this.dbService.userRepository.getUserById(ws.userId!);
@@ -799,10 +891,12 @@ export default class SocketServer {
             feedId: data.feedId,
             resolution: data.resolution,
           },
-        } as ServerToClientMessages[typeof EVENTS.FEED_SUBSCRIPTION_CONFIGURED])
+        } as ServerToClientMessages[typeof EVENTS.FEED_SUBSCRIPTION_CONFIGURED]),
       );
 
-      console.log(`📢 Feed subscription ${data.feedId} configured for user ${ws.userId} - resolution: ${data.resolution}`);
+      console.log(
+        `📢 Feed subscription ${data.feedId} configured for user ${ws.userId} - resolution: ${data.resolution}`,
+      );
     })();
   }
 
@@ -813,7 +907,7 @@ export default class SocketServer {
       return;
     }
 
-    writeStream.write(JSON.stringify(data) + '\n');
+    writeStream.write(JSON.stringify(data) + "\n");
     this.rtcStatsLastMessageTime.set(ws.userId!, Date.now());
   }
 
@@ -838,7 +932,7 @@ export default class SocketServer {
     ws.send(
       JSON.stringify({
         type: EVENTS.PONG,
-      } as ServerToClientMessages[typeof EVENTS.PONG])
+      } as ServerToClientMessages[typeof EVENTS.PONG]),
     );
   }
 
@@ -850,12 +944,18 @@ export default class SocketServer {
   private handleDisconnect(ws: AuthenticatedWebSocket, closeCode?: number): void {
     console.log(`❌ User ${ws.userId} disconnected`);
     this.closeRtcStatsFile(ws.userId!, closeCode);
-    this.performUserLeave(ws.userId!, ws.roomId!).catch(error => {
+    this.performUserLeave(ws.userId!, ws.roomId!).catch((error) => {
       console.error(`❌ Error during disconnect cleanup for user ${ws.userId}:`, error);
     });
   }
 
-  private async broadcastToRoom(roomId: string, type: string, data: any, excludeUserId?: string, onlyUsersInCall: boolean = false): Promise<void> {
+  private async broadcastToRoom(
+    roomId: string,
+    type: string,
+    data: any,
+    excludeUserId?: string,
+    onlyUsersInCall: boolean = false,
+  ): Promise<void> {
     console.log(`📢 Broadcasting to room ${roomId}:`, {
       type,
       excludeUserId,
@@ -898,79 +998,79 @@ export default class SocketServer {
       case EVENTS.MEDIA_STREAM_TOGGLED:
         broadcastMessage = {
           type: EVENTS.MEDIA_STREAM_TOGGLED,
-          data: data
+          data: data,
         } as ServerToClientMessages[typeof EVENTS.MEDIA_STREAM_TOGGLED];
         break;
       case EVENTS.PUBLISHER_UNPUBLISHED_FEED:
         broadcastMessage = {
           type: EVENTS.PUBLISHER_UNPUBLISHED_FEED,
-          data: data
+          data: data,
         } as ServerToClientMessages[typeof EVENTS.PUBLISHER_UNPUBLISHED_FEED];
         break;
       case EVENTS.USER_LEFT_CONFERENCE:
         broadcastMessage = {
           type: EVENTS.USER_LEFT_CONFERENCE,
-          data: data
+          data: data,
         } as ServerToClientMessages[typeof EVENTS.USER_LEFT_CONFERENCE];
         break;
       case EVENTS.SCREENSHOT_TAKEN_BY_USER:
         broadcastMessage = {
           type: EVENTS.SCREENSHOT_TAKEN_BY_USER,
-          data: data
+          data: data,
         } as ServerToClientMessages[typeof EVENTS.SCREENSHOT_TAKEN_BY_USER];
         break;
       case EVENTS.REACTION_RECEIVED:
         broadcastMessage = {
           type: EVENTS.REACTION_RECEIVED,
-          data: data
+          data: data,
         } as ServerToClientMessages[typeof EVENTS.REACTION_RECEIVED];
         break;
       case EVENTS.HAND_RAISED_BY_USER:
         broadcastMessage = {
           type: EVENTS.HAND_RAISED_BY_USER,
-          data: data
+          data: data,
         } as ServerToClientMessages[typeof EVENTS.HAND_RAISED_BY_USER];
         break;
       case EVENTS.HAND_LOWERED_BY_USER:
         broadcastMessage = {
           type: EVENTS.HAND_LOWERED_BY_USER,
-          data: data
+          data: data,
         } as ServerToClientMessages[typeof EVENTS.HAND_LOWERED_BY_USER];
         break;
       case EVENTS.USER_JOINED_CALL:
         broadcastMessage = {
           type: EVENTS.USER_JOINED_CALL,
-          data: data
+          data: data,
         } as ServerToClientMessages[typeof EVENTS.USER_JOINED_CALL];
         break;
       case EVENTS.USER_LEFT_CALL:
         broadcastMessage = {
           type: EVENTS.USER_LEFT_CALL,
-          data: data
+          data: data,
         } as ServerToClientMessages[typeof EVENTS.USER_LEFT_CALL];
         break;
       case EVENTS.PUBLISHER_JOINED_CONFERENCE:
         broadcastMessage = {
           type: EVENTS.PUBLISHER_JOINED_CONFERENCE,
-          data: data
+          data: data,
         } as ServerToClientMessages[typeof EVENTS.PUBLISHER_JOINED_CONFERENCE];
         break;
       case EVENTS.PUBLISHER_TOGGLED_MEDIA_STREAM:
         broadcastMessage = {
           type: EVENTS.PUBLISHER_TOGGLED_MEDIA_STREAM,
-          data: data
+          data: data,
         } as ServerToClientMessages[typeof EVENTS.PUBLISHER_TOGGLED_MEDIA_STREAM];
         break;
       case EVENTS.FEED_MODERATED_BY_HOST:
         broadcastMessage = {
           type: EVENTS.FEED_MODERATED_BY_HOST,
-          data: data
+          data: data,
         } as ServerToClientMessages[typeof EVENTS.FEED_MODERATED_BY_HOST];
         break;
       case EVENTS.PUBLISHER_CONFIGURED_FEED:
         broadcastMessage = {
           type: EVENTS.PUBLISHER_CONFIGURED_FEED,
-          data: data
+          data: data,
         } as ServerToClientMessages[typeof EVENTS.PUBLISHER_CONFIGURED_FEED];
         break;
 
@@ -995,7 +1095,7 @@ export default class SocketServer {
           JSON.stringify({
             type: EVENTS.ERROR,
             error: errorMessage,
-          } as ServerToClientMessages[typeof EVENTS.ERROR])
+          } as ServerToClientMessages[typeof EVENTS.ERROR]),
         );
       }
     } catch (err) {
@@ -1004,7 +1104,6 @@ export default class SocketServer {
   }
 
   private async handleUpgrade(req: http.IncomingMessage, socket: any, head: Buffer): Promise<void> {
-
     if (req.url?.split("?")?.[0] !== "/api/socket/") {
       socket.write(`HTTP/1.1 404 Not Found\r\n\r\n`);
       socket.destroy();
@@ -1037,7 +1136,7 @@ export default class SocketServer {
       console.log(`✅ Upgrade authentication successful for user ${tokenPayload.userId}`);
 
       // Accept upgrade and setup WebSocket
-      this.wss.handleUpgrade(req, socket, head, ws => {
+      this.wss.handleUpgrade(req, socket, head, (ws) => {
         (ws as AuthenticatedWebSocket).userId = tokenPayload.userId;
         (ws as AuthenticatedWebSocket).roomId = user.roomId;
         this.wss.emit("connection", ws, req);
@@ -1060,10 +1159,16 @@ export default class SocketServer {
     eventName: T,
     eventData?: ServerToClientMessages[T] extends { data: infer D } ? D : undefined,
     excludeUserId?: string,
-    onlyUsersInCall: boolean = false
+    onlyUsersInCall: boolean = false,
   ): Promise<void> {
     // Use existing broadcastToRoom method with onlyUsersInCall flag
-    await this.broadcastToRoom(roomId, eventName as string, eventData, excludeUserId, onlyUsersInCall);
+    await this.broadcastToRoom(
+      roomId,
+      eventName as string,
+      eventData,
+      excludeUserId,
+      onlyUsersInCall,
+    );
   }
 
   public async stop(): Promise<void> {
@@ -1076,16 +1181,18 @@ export default class SocketServer {
     const ttl = 86400; // 24 hours
     const timestamp = Math.floor(Date.now() / 1000) + ttl;
     const username = `${timestamp}`;
-    
-    const hmac = crypto.createHmac('sha1', this.configService.turn.secret);
+
+    const hmac = crypto.createHmac("sha1", this.configService.turn.secret);
     hmac.update(username);
-    const password = hmac.digest('base64');
+    const password = hmac.digest("base64");
 
     return { username, password };
   }
 
-  public getIceConfig(): { iceServers: Array<{ urls: string | string[]; username?: string; credential?: string }> } {
-    console.log('🔧 Getting ICE config, turn config:', this.configService.turn);
+  public getIceConfig(): {
+    iceServers: Array<{ urls: string | string[]; username?: string; credential?: string }>;
+  } {
+    console.log("🔧 Getting ICE config, turn config:", this.configService.turn);
     const { username, password } = this.generateTurnCredentials();
     const host = this.configService.turn.serverUrl;
     const port = this.configService.turn.serverPort;
@@ -1093,19 +1200,16 @@ export default class SocketServer {
     const iceConfig = {
       iceServers: [
         {
-          urls: `stun:${host}:${port}`
+          urls: `stun:${host}:${port}`,
         },
         {
-          urls: [
-            `turn:${host}:${port}?transport=udp`,
-            `turn:${host}:${port}?transport=tcp`,
-          ],
+          urls: [`turn:${host}:${port}?transport=udp`, `turn:${host}:${port}?transport=tcp`],
           username,
-          credential: password
-        }
-      ]
+          credential: password,
+        },
+      ],
     };
-    console.log('🔧 Generated ICE config:', iceConfig);
+    console.log("🔧 Generated ICE config:", iceConfig);
     return iceConfig;
   }
 }

@@ -83,7 +83,7 @@ export default class StatsRouter {
             createdAt: room.createdAt,
             userCount,
           };
-        })
+        }),
       );
 
       res.json({ rooms: roomsWithCounts });
@@ -117,7 +117,7 @@ export default class StatsRouter {
             callStart: metadata?.callStart ?? null,
             callEnd: metadata?.callEnd ?? null,
           };
-        })
+        }),
       );
 
       res.json({

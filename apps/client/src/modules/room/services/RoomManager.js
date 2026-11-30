@@ -1,6 +1,6 @@
-import { EVENTS } from '../constants';
-import useStore from '../../../store';
-import { wrapRTCStatsWithDefaultOptions } from '../../../lib/rtcstats-js/rtcstats.js';
+import { EVENTS } from "../constants";
+import useStore from "../../../store";
+import { wrapRTCStatsWithDefaultOptions } from "../../../lib/rtcstats-js/rtcstats.js";
 
 class RoomManager {
   constructor() {
@@ -9,7 +9,7 @@ class RoomManager {
     // ============================================================================
     // Comment/uncomment ONE of the lines below to disable/enable simulcast:
 
-    this.ENABLE_SIMULCAST = true;   // ← SIMULCAST ENABLED (comment this to disable)
+    this.ENABLE_SIMULCAST = true; // ← SIMULCAST ENABLED (comment this to disable)
     // this.ENABLE_SIMULCAST = false;  // ← SIMULCAST DISABLED (uncomment this to disable)
 
     // ============================================================================
@@ -20,23 +20,24 @@ class RoomManager {
     this.videoTransceiver = null; // Store reference to video transceiver for simulcast control
     this.simulcastDebugMode = false; // Enable/disable detailed simulcast logging
 
-    this.forceRelayIce = window.location.search.includes('forceRelayIce');
-    console.log('🔌 Relay ICE:', this.forceRelayIce);
+    this.forceRelayIce = window.location.search.includes("forceRelayIce");
+    console.log("🔌 Relay ICE:", this.forceRelayIce);
     this.iceServers = null;
   }
 
-  async initializePeerStats() {
-
-  }
+  async initializePeerStats() {}
 
   async connectToWebSocket(userToken) {
     return new Promise((resolve, reject) => {
       try {
         // Construct WebSocket URL with query parameters for authentication
-        const baseUrl = import.meta.env.VITE_WS_URL.replace(/^http/, 'ws');
+        const baseUrl = import.meta.env.VITE_WS_URL.replace(/^http/, "ws");
         const wsUrl = `${baseUrl}/api/socket/?access_token=${encodeURIComponent(userToken)}`;
 
-        console.log("🔌 Connecting to WebSocket:", wsUrl.replace(/access_token=[^&]+/, 'access_token=***'));
+        console.log(
+          "🔌 Connecting to WebSocket:",
+          wsUrl.replace(/access_token=[^&]+/, "access_token=***"),
+        );
 
         const ws = new WebSocket(wsUrl);
 
@@ -69,7 +70,6 @@ class RoomManager {
         ws.onmessage = (event) => {
           this.handleWebSocketMessage(event);
         };
-
       } catch (error) {
         console.error("❌ Error creating WebSocket connection:", error);
         reject(error);
@@ -310,7 +310,9 @@ class RoomManager {
         const peerData = store.peers.get(feed.feedId);
         if (peerData && peerData.peerConnection && data.jsep) {
           const connectionState = peerData.peerConnection.signalingState;
-          console.log(`🔍 Feed ${feed.feedId} (${feed.feedType}) connection state: ${connectionState}`);
+          console.log(
+            `🔍 Feed ${feed.feedId} (${feed.feedType}) connection state: ${connectionState}`,
+          );
 
           // Look for peer connection in "have-local-offer" state (waiting for answer)
           if (connectionState === "have-local-offer") {
@@ -325,7 +327,7 @@ class RoomManager {
     // Fallback: use the most recent feed with a feedId if no "have-local-offer" found
     if (!targetFeed) {
       // Get the most recently added feed (last in array)
-      const feedsWithId = store.localFeeds.filter(f => f.feedId);
+      const feedsWithId = store.localFeeds.filter((f) => f.feedId);
       targetFeed = feedsWithId[feedsWithId.length - 1];
       if (targetFeed) {
         targetPeerData = store.peers.get(targetFeed.feedId);
@@ -333,16 +335,19 @@ class RoomManager {
     }
 
     if (targetFeed && targetPeerData && targetPeerData.peerConnection && data.jsep) {
-      console.log(`🎯 Applying answer to ${targetFeed.feedType} feed (feedId: ${targetFeed.feedId})`);
-      targetPeerData.peerConnection.setRemoteDescription(data.jsep)
+      console.log(
+        `🎯 Applying answer to ${targetFeed.feedType} feed (feedId: ${targetFeed.feedId})`,
+      );
+      targetPeerData.peerConnection
+        .setRemoteDescription(data.jsep)
         .then(() => {
           console.log(`✅ Set remote description for ${targetFeed.feedType} publisher`);
           store.updateConferenceState({ joinRequestState: { isLoading: false, error: null } });
         })
-        .catch(error => {
+        .catch((error) => {
           console.error(`❌ Error setting remote description for ${targetFeed.feedType}:`, error);
           store.updateConferenceState({
-            joinRequestState: { isLoading: false, error: error.message }
+            joinRequestState: { isLoading: false, error: error.message },
           });
         });
     } else {
@@ -356,7 +361,7 @@ class RoomManager {
     // Store iceServers from subscription event (may be refreshed)
     if (data.iceServers) {
       this.iceServers = data.iceServers;
-      console.log('📡 Stored ICE servers from subscription:', this.iceServers);
+      console.log("📡 Stored ICE servers from subscription:", this.iceServers);
     }
 
     const feedId = data.feedId;
@@ -365,16 +370,17 @@ class RoomManager {
     // Create subscriber peer connection now that we have the handleId
     // This returns the peerData with the peerConnection
     const peerData = this.createSubscriberPeerConnection(feedId, handleId);
-    console.log('📡 Debug: peerData from createSubscriberPeerConnection:', peerData);
+    console.log("📡 Debug: peerData from createSubscriberPeerConnection:", peerData);
 
     if (peerData && peerData.peerConnection && data.jsep) {
       // Set remote description from server
-      peerData.peerConnection.setRemoteDescription(data.jsep)
+      peerData.peerConnection
+        .setRemoteDescription(data.jsep)
         .then(() => {
           // Create answer
           return peerData.peerConnection.createAnswer();
         })
-        .then(answer => {
+        .then((answer) => {
           // Set local description
           return peerData.peerConnection.setLocalDescription(answer);
         })
@@ -382,10 +388,10 @@ class RoomManager {
           // Send answer to server
           this.sendMessage(EVENTS.SEND_ANSWER_FOR_SUBSCRIBING, {
             feedId,
-            jsep: peerData.peerConnection.localDescription
+            jsep: peerData.peerConnection.localDescription,
           });
         })
-        .catch(error => {
+        .catch((error) => {
           console.error("❌ Error handling subscription:", error);
         });
     } else {
@@ -413,7 +419,7 @@ class RoomManager {
         publisherId,
         publisherUserId,
         currentUserId: store.user?.id,
-        publisher
+        publisher,
       });
 
       if (publisherId && publisherUserId) {
@@ -464,7 +470,7 @@ class RoomManager {
     const store = useStore.getState();
 
     // Find and remove the local feed
-    const localFeed = store.localFeeds.find(f => f.feedId === feedId);
+    const localFeed = store.localFeeds.find((f) => f.feedId === feedId);
     if (localFeed) {
       // Close the peer connection
       const peerData = store.peers.get(feedId);
@@ -490,7 +496,6 @@ class RoomManager {
 
     const store = useStore.getState();
 
-
     // Clean up simulcast monitoring
     this.cleanupSimulcastMonitoring();
 
@@ -508,7 +513,7 @@ class RoomManager {
     store.updateConferenceState({
       step: "pending",
       joinedConference: false,
-      joinRequestState: { isLoading: false, error: null }
+      joinRequestState: { isLoading: false, error: null },
     });
 
     // Clean up transceiver references
@@ -525,9 +530,9 @@ class RoomManager {
     this.updateMemberCallStatus(userId, false);
 
     // Find and remove all feeds belonging to this user
-    const userFeeds = store.remoteFeeds.filter(feed => feed.userId === userId);
+    const userFeeds = store.remoteFeeds.filter((feed) => feed.userId === userId);
 
-    userFeeds.forEach(feed => {
+    userFeeds.forEach((feed) => {
       if (feed.feedId) {
         // Close and remove subscriber peer connection
         const subscriberPeerData = store.peers.get(`sub-${feed.feedId}`);
@@ -557,15 +562,15 @@ class RoomManager {
     const { addNotification, members } = useStore.getState();
 
     // Find user name
-    const user = members.find(m => m.id === data.userId);
+    const user = members.find((m) => m.id === data.userId);
     const userName = user ? user.name : `User ${data.userId}`;
 
     // Show screenshot notification to all users in the room
     addNotification({
-      type: 'screenshot',
-      title: 'Screenshot Taken',
+      type: "screenshot",
+      title: "Screenshot Taken",
       message: `${userName} took a screenshot`,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
   }
 
@@ -580,11 +585,11 @@ class RoomManager {
 
     // Find the primary feed for this user (prefer camera feed over screenshare)
     const allFeeds = [...localFeeds, ...remoteFeeds];
-    let userFeed = allFeeds.find(f => f.userId === data.userId && f.feedType === "camera");
+    let userFeed = allFeeds.find((f) => f.userId === data.userId && f.feedType === "camera");
 
     // If no camera feed, use any feed from this user
     if (!userFeed) {
-      userFeed = allFeeds.find(f => f.userId === data.userId);
+      userFeed = allFeeds.find((f) => f.userId === data.userId);
     }
 
     // Add reaction to store with the found feedId
@@ -592,7 +597,7 @@ class RoomManager {
       emoji: data.reaction,
       userId: data.userId,
       feedId: userFeed?.feedId || null,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
   }
 
@@ -624,7 +629,7 @@ class RoomManager {
     const { addNotification, localFeeds, removeLocalFeed, removePeer, peers } = useStore.getState();
 
     // Find and remove the local feed that was moderated
-    const moderatedFeed = localFeeds.find(f => f.feedId === data.feedId);
+    const moderatedFeed = localFeeds.find((f) => f.feedId === data.feedId);
     if (moderatedFeed) {
       // Close the peer connection
       const peerData = peers.get(data.feedId);
@@ -640,14 +645,14 @@ class RoomManager {
 
       // Show notification that their feed was moderated
       addNotification({
-        type: 'moderation',
-        title: 'Your Feed Was Moderated',
+        type: "moderation",
+        title: "Your Feed Was Moderated",
         message: `Your ${moderatedFeed.feedType} feed has been removed by the host`,
-        timestamp: Date.now()
+        timestamp: Date.now(),
       });
 
       // Check if user has any remaining local feeds
-      const remainingLocalFeeds = localFeeds.filter(f => f.feedId !== data.feedId);
+      const remainingLocalFeeds = localFeeds.filter((f) => f.feedId !== data.feedId);
       if (remainingLocalFeeds.length === 0) {
         console.log("🚪 No local feeds remaining after moderation - leaving call");
         // Automatically leave the call
@@ -655,19 +660,19 @@ class RoomManager {
 
         // Show notification about leaving call
         addNotification({
-          type: 'warning',
-          title: 'Removed from Call',
-          message: 'You have been removed from the call by the host',
-          timestamp: Date.now()
+          type: "warning",
+          title: "Removed from Call",
+          message: "You have been removed from the call by the host",
+          timestamp: Date.now(),
         });
       }
     } else {
       // Fallback notification if feed not found locally
       addNotification({
-        type: 'moderation',
-        title: 'Your Feed Was Moderated',
-        message: 'Your video feed has been moderated by the host',
-        timestamp: Date.now()
+        type: "moderation",
+        title: "Your Feed Was Moderated",
+        message: "Your video feed has been moderated by the host",
+        timestamp: Date.now(),
       });
     }
   }
@@ -677,15 +682,15 @@ class RoomManager {
     const { addNotification, members } = useStore.getState();
 
     // Find user name
-    const moderatedUser = members.find(m => m.id === data.userId);
+    const moderatedUser = members.find((m) => m.id === data.userId);
     const userName = moderatedUser ? moderatedUser.name : `User ${data.userId}`;
 
     // Notify room that a feed was moderated (this is just for other users to see)
     addNotification({
-      type: 'moderation',
-      title: 'Feed Moderated',
+      type: "moderation",
+      title: "Feed Moderated",
       message: `${userName}'s feed was moderated by the host`,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
   }
 
@@ -704,7 +709,7 @@ class RoomManager {
     // Update local feed with new simulcast configuration
     store.updateLocalFeed(feedId, {
       simulcastEnabled: simulcast,
-      simulcastResolutions: resolutions
+      simulcastResolutions: resolutions,
     });
 
     console.log(`🔄 Updated local feed ${feedId} simulcast config:`, { simulcast, resolutions });
@@ -729,10 +734,13 @@ class RoomManager {
     // Update remote feed with new simulcast configuration
     store.updateRemoteFeed(feedId, {
       simulcastEnabled: simulcast,
-      simulcastResolutions: resolutions
+      simulcastResolutions: resolutions,
     });
 
-    console.log(`🔄 Updated remote feed ${feedId} (user: ${userId}) simulcast config:`, { simulcast, resolutions });
+    console.log(`🔄 Updated remote feed ${feedId} (user: ${userId}) simulcast config:`, {
+      simulcast,
+      resolutions,
+    });
   }
 
   // Helper methods to interact with store (these will be implemented later)
@@ -759,7 +767,7 @@ class RoomManager {
     // memberData is UserSchema - add isHost property based on room host
     const memberWithHostFlag = {
       ...memberData,
-      isHost: memberData.id === store.room?.hostId
+      isHost: memberData.id === store.room?.hostId,
     };
     store.addMember(memberWithHostFlag);
     console.log("🔄 Added member to room:", memberData);
@@ -775,8 +783,14 @@ class RoomManager {
     // Ensure dates are ISO strings for consistency
     const normalizedMessage = {
       ...messageData,
-      createdAt: messageData.createdAt instanceof Date ? messageData.createdAt.toISOString() : messageData.createdAt,
-      updatedAt: messageData.updatedAt instanceof Date ? messageData.updatedAt.toISOString() : messageData.updatedAt
+      createdAt:
+        messageData.createdAt instanceof Date
+          ? messageData.createdAt.toISOString()
+          : messageData.createdAt,
+      updatedAt:
+        messageData.updatedAt instanceof Date
+          ? messageData.updatedAt.toISOString()
+          : messageData.updatedAt,
     };
     useStore.getState().addMessage(normalizedMessage);
     console.log("🔄 Adding message to store:", normalizedMessage);
@@ -788,8 +802,8 @@ class RoomManager {
     const currentUserId = store.user?.id;
 
     const feeds = publishersData
-      .filter(publisher => publisher.userId !== currentUserId) // Exclude self
-      .map(publisher => ({
+      .filter((publisher) => publisher.userId !== currentUserId) // Exclude self
+      .map((publisher) => ({
         id: `handle-${publisher.id}`,
         feedId: publisher.id,
         userId: publisher.userId,
@@ -801,7 +815,7 @@ class RoomManager {
         simulcastResolutions: publisher.simulcastResolutions,
         stream: null, // Will be set when WebRTC connection is established
         isLocal: false, // These are remote publishers
-        userName: this.getUserNameById(publisher.userId)
+        userName: this.getUserNameById(publisher.userId),
       }));
 
     store.setRemoteFeeds(feeds);
@@ -834,7 +848,7 @@ class RoomManager {
       simulcastResolutions: publisherData.simulcastResolutions || null,
       stream: null, // Will be set when WebRTC connection establishes
       isLocal: false,
-      userName: this.getUserNameById(USERID)
+      userName: this.getUserNameById(USERID),
     };
 
     useStore.getState().addRemoteFeed(feed);
@@ -857,11 +871,11 @@ class RoomManager {
 
     // Check if it's a local feed or remote feed
     const store = useStore.getState();
-    const isLocalFeed = store.localFeeds.some(f => f.feedId === feedId);
+    const isLocalFeed = store.localFeeds.some((f) => f.feedId === feedId);
 
     const updates = {
       audioEnabled: audio,
-      videoEnabled: video
+      videoEnabled: video,
     };
 
     if (isLocalFeed) {
@@ -881,14 +895,14 @@ class RoomManager {
     const store = useStore.getState();
 
     // Update local feeds
-    store.localFeeds.forEach(feed => {
+    store.localFeeds.forEach((feed) => {
       if (feed.userId === userId) {
         store.updateLocalFeed(feed.feedId, { handRaised });
       }
     });
 
     // Update remote feeds
-    store.remoteFeeds.forEach(feed => {
+    store.remoteFeeds.forEach((feed) => {
       if (feed.userId === userId) {
         store.updateRemoteFeed(feed.feedId, { handRaised });
       }
@@ -904,9 +918,15 @@ class RoomManager {
       // Normalize dates to ISO strings for consistency
       const normalizedMessage = {
         ...confirmedMessage,
-        createdAt: confirmedMessage.createdAt instanceof Date ? confirmedMessage.createdAt.toISOString() : confirmedMessage.createdAt,
-        updatedAt: confirmedMessage.updatedAt instanceof Date ? confirmedMessage.updatedAt.toISOString() : confirmedMessage.updatedAt,
-        pending: false
+        createdAt:
+          confirmedMessage.createdAt instanceof Date
+            ? confirmedMessage.createdAt.toISOString()
+            : confirmedMessage.createdAt,
+        updatedAt:
+          confirmedMessage.updatedAt instanceof Date
+            ? confirmedMessage.updatedAt.toISOString()
+            : confirmedMessage.updatedAt,
+        pending: false,
       };
       // Remove pending status and update with server data
       useStore.getState().removeMessagePendingStatus(tempMessageId, normalizedMessage);
@@ -919,7 +939,7 @@ class RoomManager {
   // Helper method to get user name by ID from store
   getUserNameById(userId) {
     const store = useStore.getState();
-    const member = store.members.find(m => m.id === userId);
+    const member = store.members.find((m) => m.id === userId);
     return member ? member.name : `User ${userId}`;
   }
 
@@ -938,7 +958,7 @@ class RoomManager {
     // Store iceServers for use in peer connections
     if (iceServers) {
       this.iceServers = iceServers;
-      console.log('📡 Stored ICE servers:', this.iceServers);
+      console.log("📡 Stored ICE servers:", this.iceServers);
     }
 
     const feedId = feed.id;
@@ -947,14 +967,15 @@ class RoomManager {
     // Find the local feed that matches this response based on feedType from server
     let targetLocalFeed;
     if (feedType === "screenshare") {
-      targetLocalFeed = store.localFeeds.find(f => f.feedType === "screenshare");
+      targetLocalFeed = store.localFeeds.find((f) => f.feedType === "screenshare");
     } else {
-      targetLocalFeed = store.localFeeds.find(f => f.feedType === "camera");
+      targetLocalFeed = store.localFeeds.find((f) => f.feedType === "camera");
     }
 
     // Fallback to any feed without feedId
     if (!targetLocalFeed) {
-      targetLocalFeed = store.localFeeds.find(f => !f.feedId) || store.localFeeds[store.localFeeds.length - 1];
+      targetLocalFeed =
+        store.localFeeds.find((f) => !f.feedId) || store.localFeeds[store.localFeeds.length - 1];
     }
 
     if (targetLocalFeed) {
@@ -968,18 +989,17 @@ class RoomManager {
         videoEnabled: feed.video,
         handRaised: feed.handRaised,
         simulcastEnabled: feed.simulcastEnabled,
-        simulcastResolutions: feed.simulcastResolutions
+        simulcastResolutions: feed.simulcastResolutions,
       };
 
       // Update the specific feed in the array
-      const updatedFeeds = store.localFeeds.map(feed =>
-        feed.id === targetLocalFeed.id ? updatedFeed : feed
+      const updatedFeeds = store.localFeeds.map((feed) =>
+        feed.id === targetLocalFeed.id ? updatedFeed : feed,
       );
       store.setLocalFeeds(updatedFeeds);
 
       // Create publisher peer connection with the appropriate stream
-      const localStream = feedType === "screenshare" ?
-        this.tempScreenStream : this.tempLocalStream;
+      const localStream = feedType === "screenshare" ? this.tempScreenStream : this.tempLocalStream;
 
       if (localStream) {
         this.createPublisherPeerConnection(feedId, localStream, handleId);
@@ -1004,7 +1024,7 @@ class RoomManager {
       this.updatePublishersInStore(publishers);
 
       // Create subscriber connections for each existing publisher
-      publishers.forEach(publisher => {
+      publishers.forEach((publisher) => {
         const publisherId = publisher.id;
         if (publisherId && publisher.userId !== store.user?.id) {
           this.subscribeToUserFeed(publisherId);
@@ -1012,7 +1032,9 @@ class RoomManager {
       });
     }
 
-    console.log(`🔄 Set up WebRTC connections for ${isScreenshare ? 'screenshare' : 'camera'} conference`);
+    console.log(
+      `🔄 Set up WebRTC connections for ${isScreenshare ? "screenshare" : "camera"} conference`,
+    );
   }
 
   // WebSocket message sending methods
@@ -1049,7 +1071,7 @@ class RoomManager {
       audio,
       video,
       simulcast: true,
-      resolutions: ["h", "m", "l"]
+      resolutions: ["h", "m", "l"],
     };
 
     console.log(`🎥 Joining conference as publisher with simulcast enabled:`, payload);
@@ -1160,14 +1182,14 @@ class RoomManager {
     }
 
     const iceServers = this.iceServers?.iceServers;
-    console.log('📡 Creating publisher peer connection with ICE servers:', iceServers);
+    console.log("📡 Creating publisher peer connection with ICE servers:", iceServers);
     const peerConnection = new RTCPeerConnection({
       iceServers,
-      iceTransportPolicy: this.forceRelayIce ? 'relay' : 'all',
+      iceTransportPolicy: this.forceRelayIce ? "relay" : "all",
     });
 
     // Add local stream tracks (with or without simulcast based on configuration)
-    console.log(`🎚️ SIMULCAST MODE: ${this.ENABLE_SIMULCAST ? 'ENABLED' : 'DISABLED'}`);
+    console.log(`🎚️ SIMULCAST MODE: ${this.ENABLE_SIMULCAST ? "ENABLED" : "DISABLED"}`);
     this.addTracksWithSimulcast(peerConnection, localStream);
 
     const store = useStore.getState();
@@ -1177,7 +1199,7 @@ class RoomManager {
       peerConnection,
       candidates: [],
       iceCompleted: false,
-      type: 'publisher'
+      type: "publisher",
     });
 
     // Handle ICE candidates (collect in bulk)
@@ -1198,31 +1220,32 @@ class RoomManager {
           // Send candidates in bulk
           this.sendMessage(EVENTS.SEND_ICE_CANDIDATES, {
             feedId,
-            type: 'publisher',
-            candidates: peerData.candidates
+            type: "publisher",
+            candidates: peerData.candidates,
           });
 
           // Send completion notification
           this.sendMessage(EVENTS.SEND_ICE_CANDIDATE_COMPLETED, {
             feedId,
-            type: 'publisher'
+            type: "publisher",
           });
         }
       }
     };
 
     // Create and send offer
-    peerConnection.createOffer()
-      .then(offer => {
+    peerConnection
+      .createOffer()
+      .then((offer) => {
         return peerConnection.setLocalDescription(offer);
       })
       .then(() => {
         this.sendMessage(EVENTS.SEND_OFFER_FOR_PUBLISHING, {
           feedId,
-          jsep: peerConnection.localDescription
+          jsep: peerConnection.localDescription,
         });
       })
-      .catch(error => {
+      .catch((error) => {
         console.error("Error creating publisher offer:", error);
       });
 
@@ -1233,23 +1256,23 @@ class RoomManager {
   getSimulcastEncodings() {
     return [
       {
-        rid: 'high',
-        maxBitrate: 1000000,  // 1 Mbps
+        rid: "high",
+        maxBitrate: 1000000, // 1 Mbps
         scaleResolutionDownBy: 1.0,
-        maxFramerate: 30
+        maxFramerate: 30,
       },
       {
-        rid: 'medium',
-        maxBitrate: 500000,   // 500 kbps
+        rid: "medium",
+        maxBitrate: 500000, // 500 kbps
         scaleResolutionDownBy: 2.0,
-        maxFramerate: 15
+        maxFramerate: 15,
       },
       {
-        rid: 'low',
-        maxBitrate: 200000,   // 200 kbps
+        rid: "low",
+        maxBitrate: 200000, // 200 kbps
         scaleResolutionDownBy: 4.0,
-        maxFramerate: 15
-      }
+        maxFramerate: 15,
+      },
     ];
   }
 
@@ -1257,47 +1280,47 @@ class RoomManager {
     try {
       // Check if addTransceiver is available
       const pc = new RTCPeerConnection();
-      const hasAddTransceiver = typeof pc.addTransceiver === 'function';
+      const hasAddTransceiver = typeof pc.addTransceiver === "function";
       pc.close();
 
       // Basic browser detection
       const userAgent = navigator.userAgent.toLowerCase();
-      const isChrome = userAgent.includes('chrome') && !userAgent.includes('edg');
-      const isFirefox = userAgent.includes('firefox');
-      const isEdge = userAgent.includes('edg');
-      const isSafari = userAgent.includes('safari') && !userAgent.includes('chrome');
+      const isChrome = userAgent.includes("chrome") && !userAgent.includes("edg");
+      const isFirefox = userAgent.includes("firefox");
+      const isEdge = userAgent.includes("edg");
+      const isSafari = userAgent.includes("safari") && !userAgent.includes("chrome");
 
       // Chrome and Edge have good simulcast support
       if ((isChrome || isEdge) && hasAddTransceiver) {
-        return { supported: true, browser: isChrome ? 'chrome' : 'edge' };
+        return { supported: true, browser: isChrome ? "chrome" : "edge" };
       }
 
       // Firefox has partial simulcast support
       if (isFirefox && hasAddTransceiver) {
-        return { supported: true, browser: 'firefox', limited: true };
+        return { supported: true, browser: "firefox", limited: true };
       }
 
       // Safari has limited simulcast support
       if (isSafari && hasAddTransceiver) {
-        return { supported: false, browser: 'safari', reason: 'Limited simulcast support' };
+        return { supported: false, browser: "safari", reason: "Limited simulcast support" };
       }
 
-      return { supported: false, reason: 'No addTransceiver support' };
+      return { supported: false, reason: "No addTransceiver support" };
     } catch (error) {
-      console.warn('Error detecting simulcast support:', error);
-      return { supported: false, reason: 'Detection failed' };
+      console.warn("Error detecting simulcast support:", error);
+      return { supported: false, reason: "Detection failed" };
     }
   }
 
   addTracksWithSimulcast(peerConnection, localStream) {
     // Check if simulcast is enabled via configuration flag
     if (!this.ENABLE_SIMULCAST) {
-      console.log('🚫 Simulcast disabled by configuration - using single stream mode');
+      console.log("🚫 Simulcast disabled by configuration - using single stream mode");
       return this.addTracksWithoutSimulcast(peerConnection, localStream);
     }
 
     const simulcastSupport = this.detectSimulcastSupport();
-    console.log('🔍 Simulcast support detection:', simulcastSupport);
+    console.log("🔍 Simulcast support detection:", simulcastSupport);
 
     const videoTrack = localStream.getVideoTracks()[0];
     const audioTrack = localStream.getAudioTracks()[0];
@@ -1306,12 +1329,12 @@ class RoomManager {
     if (audioTrack) {
       try {
         peerConnection.addTransceiver(audioTrack, {
-          direction: 'sendonly',
-          streams: [localStream]
+          direction: "sendonly",
+          streams: [localStream],
         });
-        console.log('✅ Added audio transceiver');
+        console.log("✅ Added audio transceiver");
       } catch (error) {
-        console.warn('⚠️ Fallback to addTrack for audio:', error);
+        console.warn("⚠️ Fallback to addTrack for audio:", error);
         peerConnection.addTrack(audioTrack, localStream);
       }
     }
@@ -1323,23 +1346,26 @@ class RoomManager {
           const encodings = this.getSimulcastEncodings();
 
           // Firefox needs special handling
-          if (simulcastSupport.browser === 'firefox') {
+          if (simulcastSupport.browser === "firefox") {
             // Use only 2 layers for Firefox
             encodings.splice(1, 1); // Remove medium layer
           }
 
           const videoTransceiver = peerConnection.addTransceiver(videoTrack, {
-            direction: 'sendonly',
+            direction: "sendonly",
             streams: [localStream],
-            sendEncodings: encodings
+            sendEncodings: encodings,
           });
 
           // Store transceiver reference for later control
           this.videoTransceiver = videoTransceiver;
 
-          console.log(`✅ Added video transceiver with ${encodings.length} simulcast layers:`, encodings.map(e => e.rid));
+          console.log(
+            `✅ Added video transceiver with ${encodings.length} simulcast layers:`,
+            encodings.map((e) => e.rid),
+          );
         } catch (error) {
-          console.warn('⚠️ Simulcast setup failed, falling back to single stream:', error);
+          console.warn("⚠️ Simulcast setup failed, falling back to single stream:", error);
           this.fallbackToSingleStream(peerConnection, videoTrack, localStream);
         }
       } else {
@@ -1352,19 +1378,19 @@ class RoomManager {
   fallbackToSingleStream(peerConnection, videoTrack, localStream) {
     try {
       peerConnection.addTransceiver(videoTrack, {
-        direction: 'sendonly',
-        streams: [localStream]
+        direction: "sendonly",
+        streams: [localStream],
       });
-      console.log('✅ Added single video stream via addTransceiver');
+      console.log("✅ Added single video stream via addTransceiver");
     } catch (error) {
-      console.warn('⚠️ Final fallback to legacy addTrack:', error);
+      console.warn("⚠️ Final fallback to legacy addTrack:", error);
       peerConnection.addTrack(videoTrack, localStream);
     }
   }
 
   // Simple method for adding tracks without simulcast (for easy testing)
   addTracksWithoutSimulcast(peerConnection, localStream) {
-    console.log('📡 Adding tracks in SINGLE STREAM mode (simulcast disabled)');
+    console.log("📡 Adding tracks in SINGLE STREAM mode (simulcast disabled)");
 
     const videoTrack = localStream.getVideoTracks()[0];
     const audioTrack = localStream.getAudioTracks()[0];
@@ -1373,12 +1399,12 @@ class RoomManager {
     if (audioTrack) {
       try {
         peerConnection.addTransceiver(audioTrack, {
-          direction: 'sendonly',
-          streams: [localStream]
+          direction: "sendonly",
+          streams: [localStream],
         });
-        console.log('✅ Added audio transceiver (single stream)');
+        console.log("✅ Added audio transceiver (single stream)");
       } catch (error) {
-        console.warn('⚠️ Fallback to addTrack for audio:', error);
+        console.warn("⚠️ Fallback to addTrack for audio:", error);
         peerConnection.addTrack(audioTrack, localStream);
       }
     }
@@ -1387,17 +1413,17 @@ class RoomManager {
     if (videoTrack) {
       try {
         peerConnection.addTransceiver(videoTrack, {
-          direction: 'sendonly',
-          streams: [localStream]
+          direction: "sendonly",
+          streams: [localStream],
         });
-        console.log('✅ Added video transceiver (single stream)');
+        console.log("✅ Added video transceiver (single stream)");
       } catch (error) {
-        console.warn('⚠️ Fallback to addTrack for video:', error);
+        console.warn("⚠️ Fallback to addTrack for video:", error);
         peerConnection.addTrack(videoTrack, localStream);
       }
     }
 
-    console.log('🔄 Single stream setup completed - no simulcast layers');
+    console.log("🔄 Single stream setup completed - no simulcast layers");
   }
 
   // Dynamic simulcast layer control
@@ -1412,22 +1438,22 @@ class RoomManager {
 
     try {
       const senders = peerData.peerConnection.getSenders();
-      const videoSender = senders.find(sender =>
-        sender.track && sender.track.kind === 'video'
-      );
+      const videoSender = senders.find((sender) => sender.track && sender.track.kind === "video");
 
       if (!videoSender) {
-        console.error('No video sender found');
+        console.error("No video sender found");
         return false;
       }
 
       const params = videoSender.getParameters();
-      const encoding = params.encodings?.find(enc => enc.rid === rid);
+      const encoding = params.encodings?.find((enc) => enc.rid === rid);
 
       if (encoding) {
         encoding.active = enabled;
         await videoSender.setParameters(params);
-        console.log(`✅ Simulcast layer ${rid} ${enabled ? 'enabled' : 'disabled'} for feedId: ${feedId}`);
+        console.log(
+          `✅ Simulcast layer ${rid} ${enabled ? "enabled" : "disabled"} for feedId: ${feedId}`,
+        );
         return true;
       } else {
         console.warn(`Simulcast layer ${rid} not found for feedId: ${feedId}`);
@@ -1442,10 +1468,10 @@ class RoomManager {
   // Helper method to extract codec name from stats
   extractCodecName(stat) {
     if (stat.mimeType) {
-      const parts = stat.mimeType.split('/');
-      return parts[1] ? parts[1].toUpperCase() : 'Unknown';
+      const parts = stat.mimeType.split("/");
+      return parts[1] ? parts[1].toUpperCase() : "Unknown";
     }
-    return 'Unknown';
+    return "Unknown";
   }
 
   // Helper method to get current simulcast configuration
@@ -1459,9 +1485,7 @@ class RoomManager {
 
     try {
       const senders = peerData.peerConnection.getSenders();
-      const videoSender = senders.find(sender =>
-        sender.track && sender.track.kind === 'video'
-      );
+      const videoSender = senders.find((sender) => sender.track && sender.track.kind === "video");
 
       if (!videoSender) {
         return null;
@@ -1470,21 +1494,26 @@ class RoomManager {
       const params = videoSender.getParameters();
       return {
         encodings: params.encodings || [],
-        transactionId: params.transactionId
+        transactionId: params.transactionId,
       };
     } catch (error) {
-      console.error('Error getting simulcast configuration:', error);
+      console.error("Error getting simulcast configuration:", error);
       return null;
     }
   }
 
   createSubscriberPeerConnection(feedId, handleId) {
-    console.log("glorious handle ID", handleId)
+    console.log("glorious handle ID", handleId);
     const iceServers = this.iceServers?.iceServers;
-    console.log('📡 Creating subscriber peer connection with ICE servers:', iceServers, 'handleId:', handleId);
+    console.log(
+      "📡 Creating subscriber peer connection with ICE servers:",
+      iceServers,
+      "handleId:",
+      handleId,
+    );
     const peerConnection = new RTCPeerConnection({
       iceServers,
-      iceTransportPolicy: this.forceRelayIce ? 'relay' : 'all',
+      iceTransportPolicy: this.forceRelayIce ? "relay" : "all",
     });
 
     const store = useStore.getState();
@@ -1494,13 +1523,13 @@ class RoomManager {
       peerConnection,
       candidates: [],
       iceCompleted: false,
-      type: 'subscriber',
+      type: "subscriber",
       feedId,
-      handleId
+      handleId,
     };
     store.addPeer(`sub-${feedId}`, peerData);
 
-    console.log('📡 Debug: Added peer with key:', `sub-${feedId}`, 'peerData:', peerData);
+    console.log("📡 Debug: Added peer with key:", `sub-${feedId}`, "peerData:", peerData);
 
     // Handle incoming stream - THIS IS CRITICAL!
     peerConnection.ontrack = (event) => {
@@ -1545,14 +1574,14 @@ class RoomManager {
           // Send candidates in bulk
           this.sendMessage(EVENTS.SEND_ICE_CANDIDATES, {
             feedId,
-            type: 'subscriber',
-            candidates: peerData.candidates
+            type: "subscriber",
+            candidates: peerData.candidates,
           });
 
           // Send completion notification
           this.sendMessage(EVENTS.SEND_ICE_CANDIDATE_COMPLETED, {
             feedId,
-            type: 'subscriber'
+            type: "subscriber",
           });
         }
       }
@@ -1569,67 +1598,66 @@ class RoomManager {
 
   // Convenience methods for simulcast control
   async enableHighQuality(feedId) {
-    return this.toggleSimulcastLayer(feedId, 'high', true);
+    return this.toggleSimulcastLayer(feedId, "high", true);
   }
 
   async disableHighQuality(feedId) {
-    return this.toggleSimulcastLayer(feedId, 'high', false);
+    return this.toggleSimulcastLayer(feedId, "high", false);
   }
 
   async enableMediumQuality(feedId) {
-    return this.toggleSimulcastLayer(feedId, 'medium', true);
+    return this.toggleSimulcastLayer(feedId, "medium", true);
   }
 
   async disableMediumQuality(feedId) {
-    return this.toggleSimulcastLayer(feedId, 'medium', false);
+    return this.toggleSimulcastLayer(feedId, "medium", false);
   }
 
   async enableLowQuality(feedId) {
-    return this.toggleSimulcastLayer(feedId, 'low', true);
+    return this.toggleSimulcastLayer(feedId, "low", true);
   }
 
   async disableLowQuality(feedId) {
-    return this.toggleSimulcastLayer(feedId, 'low', false);
+    return this.toggleSimulcastLayer(feedId, "low", false);
   }
 
   // Adaptive quality control based on network conditions
-  async adaptQualityToNetwork(feedId, networkCondition = 'auto') {
+  async adaptQualityToNetwork(feedId, networkCondition = "auto") {
     try {
       switch (networkCondition) {
-        case 'poor':
-          await this.toggleSimulcastLayer(feedId, 'high', false);
-          await this.toggleSimulcastLayer(feedId, 'medium', false);
-          await this.toggleSimulcastLayer(feedId, 'low', true);
-          console.log('📉 Adapted to poor network: low quality only');
+        case "poor":
+          await this.toggleSimulcastLayer(feedId, "high", false);
+          await this.toggleSimulcastLayer(feedId, "medium", false);
+          await this.toggleSimulcastLayer(feedId, "low", true);
+          console.log("📉 Adapted to poor network: low quality only");
           break;
 
-        case 'moderate':
-          await this.toggleSimulcastLayer(feedId, 'high', false);
-          await this.toggleSimulcastLayer(feedId, 'medium', true);
-          await this.toggleSimulcastLayer(feedId, 'low', true);
-          console.log('📊 Adapted to moderate network: medium + low quality');
+        case "moderate":
+          await this.toggleSimulcastLayer(feedId, "high", false);
+          await this.toggleSimulcastLayer(feedId, "medium", true);
+          await this.toggleSimulcastLayer(feedId, "low", true);
+          console.log("📊 Adapted to moderate network: medium + low quality");
           break;
 
-        case 'good':
-          await this.toggleSimulcastLayer(feedId, 'high', true);
-          await this.toggleSimulcastLayer(feedId, 'medium', true);
-          await this.toggleSimulcastLayer(feedId, 'low', true);
-          console.log('📈 Adapted to good network: all quality layers');
+        case "good":
+          await this.toggleSimulcastLayer(feedId, "high", true);
+          await this.toggleSimulcastLayer(feedId, "medium", true);
+          await this.toggleSimulcastLayer(feedId, "low", true);
+          console.log("📈 Adapted to good network: all quality layers");
           break;
 
-        case 'auto':
+        case "auto":
         default:
           // Let browser/SFU handle quality selection automatically
-          console.log('🔄 Using automatic quality adaptation');
+          console.log("🔄 Using automatic quality adaptation");
           break;
       }
       return true;
     } catch (error) {
-      console.error('Error adapting quality to network:', error);
+      console.error("Error adapting quality to network:", error);
       return false;
     }
   }
-
 
   // Stop monitoring simulcast for a specific feed
   stopSimulcastMonitoring(feedId) {
@@ -1665,9 +1693,7 @@ class RoomManager {
       }
 
       const senders = peerData.peerConnection.getSenders();
-      const videoSender = senders.find(sender =>
-        sender.track && sender.track.kind === 'video'
-      );
+      const videoSender = senders.find((sender) => sender.track && sender.track.kind === "video");
 
       if (!videoSender) {
         console.warn(`No video sender found for feedId: ${feedId}`);
@@ -1681,11 +1707,11 @@ class RoomManager {
       }
 
       // Map resolutions to encoding indices: h=0, m=1, l=2 (high to low)
-      const resolutionMap = { 'h': 0, 'm': 1, 'l': 2 };
+      const resolutionMap = { h: 0, m: 1, l: 2 };
 
       // Enable/disable encodings based on selected resolutions
       params.encodings.forEach((encoding, index) => {
-        const resolution = Object.keys(resolutionMap).find(key => resolutionMap[key] === index);
+        const resolution = Object.keys(resolutionMap).find((key) => resolutionMap[key] === index);
         if (resolution) {
           encoding.active = resolutions ? resolutions.includes(resolution) : true;
         }
@@ -1697,10 +1723,9 @@ class RoomManager {
         encodings: params.encodings.map((enc, i) => ({
           index: i,
           rid: enc.rid,
-          active: enc.active
-        }))
+          active: enc.active,
+        })),
       });
-
     } catch (error) {
       console.error(`❌ Failed to update simulcast parameters for feedId ${feedId}:`, error);
     }
@@ -1709,17 +1734,17 @@ class RoomManager {
   // Debug methods for simulcast troubleshooting
   enableSimulcastDebug() {
     this.simulcastDebugMode = true;
-    console.log('🐛 Simulcast debug mode enabled');
+    console.log("🐛 Simulcast debug mode enabled");
   }
 
   disableSimulcastDebug() {
     this.simulcastDebugMode = false;
-    console.log('🐛 Simulcast debug mode disabled');
+    console.log("🐛 Simulcast debug mode disabled");
   }
 
   async debugSimulcast(feedId) {
     if (!feedId) {
-      console.error('❌ debugSimulcast: feedId is required');
+      console.error("❌ debugSimulcast: feedId is required");
       return null;
     }
 
@@ -1727,28 +1752,32 @@ class RoomManager {
 
     // 1. Check simulcast support
     const support = this.detectSimulcastSupport();
-    console.log('1. Browser Support:', support);
+    console.log("1. Browser Support:", support);
 
     // 2. Check peer connection
     const store = useStore.getState();
     const peerData = store.peers.get(feedId);
-    console.log('2. Peer Connection:', peerData ? 'Found' : 'Not Found');
+    console.log("2. Peer Connection:", peerData ? "Found" : "Not Found");
 
     if (!peerData || !peerData.peerConnection) {
-      console.log('❌ Cannot debug: No peer connection found');
+      console.log("❌ Cannot debug: No peer connection found");
       return null;
     }
 
     // 3. Check transceivers
     const transceivers = peerData.peerConnection.getTransceivers();
-    console.log('3. Transceivers:', transceivers.length);
+    console.log("3. Transceivers:", transceivers.length);
 
     transceivers.forEach((transceiver, index) => {
-      if (transceiver.sender && transceiver.sender.track && transceiver.sender.track.kind === 'video') {
+      if (
+        transceiver.sender &&
+        transceiver.sender.track &&
+        transceiver.sender.track.kind === "video"
+      ) {
         console.log(`   Video Transceiver ${index}:`, {
           direction: transceiver.direction,
           currentDirection: transceiver.currentDirection,
-          stopped: transceiver.stopped
+          stopped: transceiver.stopped,
         });
 
         // 4. Check encodings
@@ -1759,11 +1788,11 @@ class RoomManager {
 
     // 5. Get current stats
     const stats = await this.getSimulcastStats(feedId);
-    console.log('4. Current Stats:', stats);
+    console.log("4. Current Stats:", stats);
 
     // 6. Check configuration
     const config = this.getSimulcastConfiguration(feedId);
-    console.log('5. Configuration:', config);
+    console.log("5. Configuration:", config);
 
     console.log(`🔍 === END DEBUG REPORT FOR FEED ${feedId} ===`);
 
@@ -1772,7 +1801,7 @@ class RoomManager {
       peerConnection: !!peerData?.peerConnection,
       transceivers: transceivers.length,
       stats,
-      config
+      config,
     };
   }
 
@@ -1784,16 +1813,16 @@ class RoomManager {
       // Test 1: Check if we can get simulcast configuration
       const config = this.getSimulcastConfiguration(feedId);
       if (!config) {
-        throw new Error('Cannot get simulcast configuration');
+        throw new Error("Cannot get simulcast configuration");
       }
-      console.log('✅ Test 1: Configuration retrieval - PASSED');
+      console.log("✅ Test 1: Configuration retrieval - PASSED");
 
       // Test 2: Check if we can get simulcast stats
       const stats = await this.getSimulcastStats(feedId);
       if (!stats) {
-        throw new Error('Cannot get simulcast stats');
+        throw new Error("Cannot get simulcast stats");
       }
-      console.log('✅ Test 2: Stats retrieval - PASSED');
+      console.log("✅ Test 2: Stats retrieval - PASSED");
 
       // Test 3: Test layer toggling (if supported)
       if (config.encodings && config.encodings.length > 1) {
@@ -1801,20 +1830,20 @@ class RoomManager {
         if (testRid) {
           // Disable and re-enable the layer
           await this.toggleSimulcastLayer(feedId, testRid, false);
-          await new Promise(resolve => setTimeout(resolve, 100));
+          await new Promise((resolve) => setTimeout(resolve, 100));
           await this.toggleSimulcastLayer(feedId, testRid, true);
-          console.log('✅ Test 3: Layer toggling - PASSED');
+          console.log("✅ Test 3: Layer toggling - PASSED");
         } else {
-          console.log('⚠️ Test 3: Layer toggling - SKIPPED (no RID found)');
+          console.log("⚠️ Test 3: Layer toggling - SKIPPED (no RID found)");
         }
       } else {
-        console.log('⚠️ Test 3: Layer toggling - SKIPPED (single encoding)');
+        console.log("⚠️ Test 3: Layer toggling - SKIPPED (single encoding)");
       }
 
-      console.log('✅ All simulcast tests passed!');
+      console.log("✅ All simulcast tests passed!");
       return true;
     } catch (error) {
-      console.error('❌ Simulcast test failed:', error);
+      console.error("❌ Simulcast test failed:", error);
       return false;
     }
   }
@@ -1828,8 +1857,8 @@ class RoomManager {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${userToken}`
-        }
+          Authorization: `Bearer ${userToken}`,
+        },
       });
 
       const data = await response.json();

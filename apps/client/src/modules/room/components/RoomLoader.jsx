@@ -1,6 +1,6 @@
-import { useCallback, useEffect } from 'react';
-import useStore from '../../../store';
-import RoomManager from '../services/RoomManager';
+import { useCallback, useEffect } from "react";
+import useStore from "../../../store";
+import RoomManager from "../services/RoomManager";
 
 export function RoomLoader({ roomParams }) {
   const {
@@ -11,7 +11,7 @@ export function RoomLoader({ roomParams }) {
     setMessages,
     updateRoomLoadingStatus,
     setRoomManager,
-    roomManager
+    roomManager,
   } = useStore();
 
   // Initialize room manager if it doesn't exist
@@ -30,7 +30,7 @@ export function RoomLoader({ roomParams }) {
       body: JSON.stringify({
         name: roomParams.roomName,
         description: `Room created by ${roomParams.userName}`,
-        type: roomParams.roomType
+        type: roomParams.roomType,
       }),
     });
 
@@ -58,55 +58,60 @@ export function RoomLoader({ roomParams }) {
     return data.data;
   }, []);
 
-  const joinRoom = useCallback(async (roomId) => {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/room/${roomId}/join`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ name: roomParams.userName }),
-    });
+  const joinRoom = useCallback(
+    async (roomId) => {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/room/${roomId}/join`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ name: roomParams.userName }),
+      });
 
-    const data = await response.json();
-    if (!response.ok) {
-      if (response.status === 404) {
-        throw new Error("Room not found. Please check the room ID and try again.");
+      const data = await response.json();
+      if (!response.ok) {
+        if (response.status === 404) {
+          throw new Error("Room not found. Please check the room ID and try again.");
+        }
+        if (response.status === 409) {
+          throw new Error(
+            data.error || "Unable to join room. It may be full or have a duplicate name.",
+          );
+        }
+        throw new Error(data.error || "Failed to join room");
       }
-      if (response.status === 409) {
-        throw new Error(data.error || "Unable to join room. It may be full or have a duplicate name.");
-      }
-      throw new Error(data.error || "Failed to join room");
-    }
 
-    return {
-      user: {
-        id: data.data.user.id,
-        roomId: data.data.user.roomId,
-        name: data.data.user.name,
-        connected: data.data.user.connected,
-        joinedCall: data.data.user.joinedCall || false,
-        createdAt: data.data.user.createdAt,
-        updatedAt: data.data.user.updatedAt,
+      return {
+        user: {
+          id: data.data.user.id,
+          roomId: data.data.user.roomId,
+          name: data.data.user.name,
+          connected: data.data.user.connected,
+          joinedCall: data.data.user.joinedCall || false,
+          createdAt: data.data.user.createdAt,
+          updatedAt: data.data.user.updatedAt,
+          isHost: data.data.isHost,
+        },
+        token: data.data.token,
         isHost: data.data.isHost,
-      },
-      token: data.data.token,
-      isHost: data.data.isHost
-    };
-  }, [roomParams.userName]);
+      };
+    },
+    [roomParams.userName],
+  );
 
   const joinRoomAndConnectToSocket = useCallback(async () => {
     try {
       updateRoomLoadingStatus({
         loading: true,
         error: null,
-        step: roomParams.mode === 'create' ? "creating-room" : "joining-room",
+        step: roomParams.mode === "create" ? "creating-room" : "joining-room",
       });
 
       let roomId;
       let roomDataFromServer = null;
       let joinResponse;
 
-      if (roomParams.mode === 'create') {
+      if (roomParams.mode === "create") {
         // Create room first
         updateRoomLoadingStatus({
           step: "creating-room",
@@ -145,22 +150,24 @@ export function RoomLoader({ roomParams }) {
         updatedAt: roomDataFromServer.room.updatedAt,
       };
 
-      const members = roomDataFromServer.users?.map((user) => ({
-        id: user.id,
-        roomId: user.roomId,
-        name: user.name,
-        connected: user.connected,
-        joinedCall: user.joinedCall,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-        isHost: user.id === roomDataFromServer.room.hostId,
-      })) || [];
+      const members =
+        roomDataFromServer.users?.map((user) => ({
+          id: user.id,
+          roomId: user.roomId,
+          name: user.name,
+          connected: user.connected,
+          joinedCall: user.joinedCall,
+          createdAt: user.createdAt,
+          updatedAt: user.updatedAt,
+          isHost: user.id === roomDataFromServer.room.hostId,
+        })) || [];
 
-      const messages = roomDataFromServer.messages?.map((msg) => ({
-        ...msg,
-        createdAt: msg.createdAt instanceof Date ? msg.createdAt.toISOString() : msg.createdAt,
-        updatedAt: msg.updatedAt instanceof Date ? msg.updatedAt.toISOString() : msg.updatedAt,
-      })) || [];
+      const messages =
+        roomDataFromServer.messages?.map((msg) => ({
+          ...msg,
+          createdAt: msg.createdAt instanceof Date ? msg.createdAt.toISOString() : msg.createdAt,
+          updatedAt: msg.updatedAt instanceof Date ? msg.updatedAt.toISOString() : msg.updatedAt,
+        })) || [];
 
       setRoom(roomData);
       setUser(joinResponse.user);
@@ -197,7 +204,19 @@ export function RoomLoader({ roomParams }) {
         loading: false,
       });
     }
-  }, [roomParams, createRoom, joinRoom, getRoomData, roomManager, setRoom, setUser, setUserToken, setMembers, setMessages, updateRoomLoadingStatus]);
+  }, [
+    roomParams,
+    createRoom,
+    joinRoom,
+    getRoomData,
+    roomManager,
+    setRoom,
+    setUser,
+    setUserToken,
+    setMembers,
+    setMessages,
+    updateRoomLoadingStatus,
+  ]);
 
   useEffect(() => {
     if (roomManager) {

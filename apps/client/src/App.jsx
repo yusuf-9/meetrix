@@ -4,11 +4,11 @@ import Room from "./modules/room";
 
 function App() {
   const [roomData, setRoomData] = useState(null);
-  
+
   // Parse URL parameters for direct room joining
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
-    const roomId = urlParams.get('room_id');
+    const roomId = urlParams.get("room_id");
 
     if (roomId) {
       // Generate random username for URL-based joins
@@ -19,10 +19,10 @@ function App() {
       const autoJoinData = {
         roomId,
         userName: guestUsername,
-        mode: 'join',
-        joinCallAutomatically: true
+        mode: "join",
+        joinCallAutomatically: true,
       };
-      
+
       setRoomData(autoJoinData);
       console.log("🔗 Auto-joining room from URL:", { roomId, username: guestUsername });
     }
@@ -54,4 +54,4 @@ function App() {
   );
 }
 
-export default App
+export default App;

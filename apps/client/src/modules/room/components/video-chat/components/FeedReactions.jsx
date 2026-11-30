@@ -14,7 +14,7 @@ const FeedReaction = ({ reaction, onRemove }) => {
     <div
       className="absolute top-2 left-2 z-20 pointer-events-none animate-fade-bounce text-4xl"
       style={{
-        animation: "fadeAndBounce 3s ease-out forwards"
+        animation: "fadeAndBounce 3s ease-out forwards",
       }}
     >
       {reaction.emoji}
@@ -24,20 +24,16 @@ const FeedReaction = ({ reaction, onRemove }) => {
 
 const FeedReactions = ({ feedId }) => {
   const { reactions, removeReaction } = useStore();
-  
+
   // Filter reactions for this specific feed
-  const feedReactions = reactions.filter(reaction => reaction.feedId === feedId);
+  const feedReactions = reactions.filter((reaction) => reaction.feedId === feedId);
 
   return (
     <>
       {feedReactions.map((reaction) => (
-        <FeedReaction
-          key={reaction.id}
-          reaction={reaction}
-          onRemove={removeReaction}
-        />
+        <FeedReaction key={reaction.id} reaction={reaction} onRemove={removeReaction} />
       ))}
-      
+
       <style jsx>{`
         @keyframes fadeAndBounce {
           0% {
@@ -61,7 +57,7 @@ const FeedReactions = ({ feedId }) => {
             opacity: 0;
           }
         }
-        
+
         .animate-fade-bounce {
           animation: fadeAndBounce 3s ease-out forwards;
         }

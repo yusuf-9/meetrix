@@ -100,15 +100,15 @@ export default class Config {
   }
 
   public validateSfuConfig(): SfuConfig {
-    const sfuWebsocketUri = process.env.SFU_WS_URI
+    const sfuWebsocketUri = process.env.SFU_WS_URI;
 
     if (!sfuWebsocketUri) {
       throw new Error("SFU_WS_URI environment variable is required");
     }
 
     return {
-      uri: sfuWebsocketUri
-    }
+      uri: sfuWebsocketUri,
+    };
   }
 
   private validateRtcStatsConfig(): RtcStatsConfig {
@@ -129,7 +129,7 @@ export default class Config {
     return {
       serverUrl,
       serverPort,
-      secret
+      secret,
     };
   }
 
@@ -159,7 +159,7 @@ export default class Config {
     const serverId = process.env.SERVER_ID;
     const baseUrl = process.env.API_BASE_URL || "http://localhost:3000";
 
-    console.log({ env: process.env })
+    console.log({ env: process.env });
 
     return {
       port: parseInt(port, 10),
@@ -175,7 +175,6 @@ export default class Config {
     const maxParticipantsPerRoom = process.env.MAX_PARTICIPANTS_PER_ROOM || "100";
     const logLevel = process.env.LOG_LEVEL || "info";
     const debug = process.env.DEBUG === "true";
-
 
     return {
       maxRooms: parseInt(maxRooms, 10),
@@ -218,7 +217,8 @@ export default class Config {
               type: "http",
               scheme: "bearer",
               bearerFormat: "JWT",
-              description: "User JWT token returned on room join, required for room-level operations and WebSocket upgrades",
+              description:
+                "User JWT token returned on room join, required for room-level operations and WebSocket upgrades",
             },
           },
           schemas: {
