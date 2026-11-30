@@ -3,20 +3,26 @@ import { generateUUID } from "../../utils";
 import useStore from "../../../../store";
 
 function ChatMessage({ message: msg, members, isOwnMessage }) {
+  let name = "";
   return (
     <div className="group">
       <div className={`flex items-start space-x-3`}>
         <div className="w-9 h-9 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-full flex items-center justify-center flex-shrink-0 shadow-lg">
           <span className="text-white text-sm font-semibold">
-            {members.find(member => member.id === msg.userId)?.name.substring(0, 2).toUpperCase()}
+            {members
+              .find((member) => member.id === msg.userId)
+              ?.name.substring(0, 2)
+              .toUpperCase()}
           </span>
         </div>
         <div className="flex-1 min-w-0">
           <div className={`flex items-baseline space-x-2`}>
             <span className="font-semibold text-white text-sm">
-              {members.find(member => member.id === msg.userId)?.name}
+              {members.find((member) => member.id === msg.userId)?.name}
             </span>
-            <span className="text-xs text-slate-400">{new Date(msg.createdAt).toLocaleTimeString()}</span>
+            <span className="text-xs text-slate-400">
+              {new Date(msg.createdAt).toLocaleTimeString()}
+            </span>
             {msg.pending && (
               <div className="animate-spin h-3 w-3">
                 <svg
@@ -35,10 +41,11 @@ function ChatMessage({ message: msg, members, isOwnMessage }) {
               </div>
             )}
           </div>
-          <div className={`mt-1.5 bg-slate-700/60 backdrop-blur-sm border border-slate-600/50 px-4 py-2.5 text-slate-100 text-sm leading-relaxed shadow-lg transition-all duration-200 group-hover:bg-slate-700/70 ${isOwnMessage
-            ? 'rounded-xl rounded-tr-sm'
-            : 'rounded-xl rounded-tl-sm'
-            }`}>
+          <div
+            className={`mt-1.5 bg-slate-700/60 backdrop-blur-sm border border-slate-600/50 px-4 py-2.5 text-slate-100 text-sm leading-relaxed shadow-lg transition-all duration-200 group-hover:bg-slate-700/70 ${
+              isOwnMessage ? "rounded-xl rounded-tr-sm" : "rounded-xl rounded-tl-sm"
+            }`}
+          >
             {msg.content}
           </div>
         </div>
@@ -62,7 +69,7 @@ export function ChatMessages() {
       roomId: user.roomId,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      pending: true
+      pending: true,
     };
 
     // Add optimistic message to store
@@ -70,7 +77,7 @@ export function ChatMessages() {
 
     // Send message via room manager with temp ID for tracking
     roomManager.sendChatMessage(message, tempMessage.id);
-    
+
     setMessage("");
   };
 
@@ -104,7 +111,7 @@ export function ChatMessages() {
 
       {/* Messages container */}
       <div className="flex-1 overflow-y-auto space-y-4 pr-2 scrollbar-thin scrollbar-thumb-slate-600 scrollbar-track-slate-800">
-        {messages.map(msg => (
+        {messages.map((msg) => (
           <ChatMessage
             key={msg.id}
             message={msg}
@@ -115,16 +122,13 @@ export function ChatMessages() {
       </div>
 
       {/* Message input */}
-      <form
-        onSubmit={handleSubmit}
-        className="mt-4"
-      >
+      <form onSubmit={handleSubmit} className="mt-4">
         <div className="flex space-x-2">
           <div className="flex-1 relative">
             <input
               type="text"
               value={message}
-              onChange={e => setMessage(e.target.value)}
+              onChange={(e) => setMessage(e.target.value)}
               placeholder="Type a message..."
               className="w-full bg-slate-700/60 backdrop-blur-sm border border-slate-600/50 text-white rounded-xl px-4 py-3 pr-12 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:bg-slate-700/70 focus:border-violet-500/50 transition-all placeholder-slate-400 shadow-lg"
             />

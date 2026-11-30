@@ -11,10 +11,6 @@
     "forceConsistentCasingInFileNames": true,
     "typeRoots": ["./node_modules/@types", "./src/core/server/types", "./src/core/sfu-client"]
   },
-  "include": [
-    "src/**/*",
-    "src/core/server/types/**/*",
-    "src/core/sfu-client/**/*"
-  ],
+  "include": ["src/**/*", "src/core/server/types/**/*", "src/core/sfu-client/**/*"],
   "exclude": ["node_modules", "dist"]
-} 
+}
