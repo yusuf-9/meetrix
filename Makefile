@@ -2,6 +2,9 @@ COMPOSE_DEV = docker compose --project-directory . -f infrastructure/docker/dock
 COMPOSE_PROD = docker compose --project-directory . --env-file .env.production -f infrastructure/docker/docker-compose.prod.yml
 
 infra-up:
+	$(COMPOSE_DEV) up
+
+infra-up-d:
 	$(COMPOSE_DEV) up -d
 
 infra-down:

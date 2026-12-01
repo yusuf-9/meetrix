@@ -41,7 +41,7 @@ cp apps/client/.env.example apps/client/.env
 On a fresh database, start infra first, then run migrations:
 
 ```bash
-make infra-up
+make infra-up-d
 make migrate
 ```
 
@@ -66,17 +66,18 @@ make migrate
 
 Makefile helpers (also from root):
 
-| Command                 | What it does                  |
-| ----------------------- | ----------------------------- |
-| `make infra-up`         | Start Docker infra detached   |
-| `make infra-down`       | Stop Docker infra             |
-| `make infra-reset`      | Stop infra and delete volumes |
-| `make infra-logs`       | Tail infra logs               |
-| `make migrate`          | Run DB migrations             |
-| `make migrate-generate` | Generate Drizzle migrations   |
-| `make dev`              | Same as `pnpm dev`            |
-| `make dev-server`       | Same as `pnpm run dev:server` |
-| `make dev-client`       | Same as `pnpm run dev:client` |
+| Command                 | What it does                                |
+| ----------------------- | ------------------------------------------- |
+| `make infra-up`         | Start Docker infra (foreground, tails logs) |
+| `make infra-up-d`       | Start Docker infra detached                 |
+| `make infra-down`       | Stop Docker infra                           |
+| `make infra-reset`      | Stop infra and delete volumes               |
+| `make infra-logs`       | Tail infra logs (useful after `infra-up-d`) |
+| `make migrate`          | Run DB migrations                           |
+| `make migrate-generate` | Generate Drizzle migrations                 |
+| `make dev`              | Same as `pnpm dev`                          |
+| `make dev-server`       | Same as `pnpm run dev:server`               |
+| `make dev-client`       | Same as `pnpm run dev:client`               |
 
 ### Server (`apps/server`)
 
@@ -109,26 +110,25 @@ From the repo root you can also run package scripts with filters, e.g. `pnpm --f
 Starts **postgres**, **janus**, and **coturn**. The Node server and Vite client still run on the host.
 
 ```bash
-# Start (detached)
+# Start (foreground — tails logs; Ctrl+C stops containers)
 make infra-up
+
+# Start detached
+make infra-up-d
 
 # Stop
 make infra-down
 
 # Stop and wipe DB volume
 make infra-reset
-
-# Equivalent compose invocation
-docker compose --project-directory . -f infrastructure/docker/docker-compose.yml up -d
-docker compose --project-directory . -f infrastructure/docker/docker-compose.yml down
 ```
 
-Typical day-to-day flow:
+Typical day-to-day flow (separate terminals):
 
 ```bash
-make infra-up
-pnpm run dev:server   # :3000
-pnpm run dev:client   # :5173
+make infra-up         # terminal 1 — postgres, janus, coturn
+pnpm run dev:server   # terminal 2 — :3000
+pnpm run dev:client   # terminal 3 — :5173
 ```
 
 Or everything at once: `pnpm dev`.

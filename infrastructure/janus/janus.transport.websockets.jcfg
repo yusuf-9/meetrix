@@ -1,0 +1,13 @@
+# Bind IPv4 explicitly. Janus disables IPv6, and libwebsockets then
+# fails to create its context if it tries the IPv6 wildcard address.
+general: {
+	ws = true
+	ws_port = 8188
+	ws_ip = "0.0.0.0"
+	wss = false
+}
+
+admin: {
+	admin_ws = false
+	admin_wss = false
+}

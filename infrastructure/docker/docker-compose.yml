@@ -1,17 +1,17 @@
+# Dev infra runs on the host network so Janus RTP/WebSocket ports are
+# reachable on the machine without publishing a huge UDP range.
+# `ports:` is not used: with host networking the process binds the host directly.
 services:
   postgres:
     image: postgres:15-alpine
     container_name: meetrix-postgres
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+    network_mode: host
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-mediaserver_dev}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mediaserver2024}
     volumes:
       - postgres_data_dev:/var/lib/postgresql/data
-    networks:
-      - app-network
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
@@ -19,26 +19,31 @@ services:
       timeout: 3s
       retries: 5
 
-  # Host networking avoids publishing 50k UDP media ports (which often makes compose hang/fail).
   janus-gateway:
     image: canyan/janus-gateway:latest
     container_name: meetrix-janus
     network_mode: host
+    # libwebsockets sizes its fd table from RLIMIT_NOFILE. Docker's default
+    # is huge here, so context creation fails with "OOM allocating ... fds".
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     volumes:
       - ./infrastructure/janus/janus.dev.jcfg:/usr/local/etc/janus/janus.jcfg:ro
+      - ./infrastructure/janus/janus.transport.websockets.jcfg:/usr/local/etc/janus/janus.transport.websockets.jcfg:ro
     restart: unless-stopped
 
   coturn:
     image: coturn/coturn:latest
     container_name: meetrix-coturn
     network_mode: host
+    # Image default command also injects --external-ip, which clashes with
+    # external-ip in turnserver.dev.conf.
+    command: ["--log-file=stdout"]
     volumes:
       - ./infrastructure/coturn/turnserver.dev.conf:/etc/coturn/turnserver.conf:ro
     restart: unless-stopped
 
 volumes:
   postgres_data_dev:
-
-networks:
-  app-network:
-    driver: bridge
