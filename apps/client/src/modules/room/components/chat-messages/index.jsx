@@ -3,7 +3,6 @@ import { generateUUID } from "../../utils";
 import useStore from "../../../../store";
 
 function ChatMessage({ message: msg, members, isOwnMessage }) {
-  let name = "";
   return (
     <div className="group">
       <div className={`flex items-start space-x-3`}>

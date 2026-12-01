@@ -673,7 +673,7 @@ export default class SfuClient {
       this.pendingTransactions.set(transaction, {
         type: "create_room",
         resolve: async (response: any) => {
-          if (response.janus === "success" && !Boolean(response.plugindata?.data?.error)) {
+          if (response.janus === "success" && !response.plugindata?.data?.error) {
             console.log("created room response");
             const mediaRoom = await this.dbService.mediaRoomRepository.createMediaRoom(
               session.id,
