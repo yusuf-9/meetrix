@@ -1,12 +1,11 @@
 ## Scaffolding work
 
-- [ ] The docker compose setup is messy. Running make infra-up starts up services sometimes, other times an error is shown. Needs to be investigated.
-- [ ] The conferencing system depends on some services running in docker, a server running (in development mode locally, and as a docker container in prod), and the client (needs to be run in development mode locally, and as a build served from the server's public folder in production). The startup/shutdown of the system should be easy in both prod and dev.
+- [x] The docker compose setup is messy. Running make infra-up starts up services sometimes, other times an error is shown. Needs to be investigated.
+- [x] The conferencing system depends on some services running in docker, a server running (in development mode locally, and as a docker container in prod), and the client (needs to be run in development mode locally, and as a build served from the server's public folder in production). The startup/shutdown of the system should be easy in both prod and dev.
 
 ## Codebase imporovements
 
 - [ ] Create a shared package for rest API and websocket payload schemas. Consume them in the server and client
-- [ ] Improve docker services setup codebase. Currently we have a docker compose, but environment variables laoding for dev, staging and production is messy. Fix the makefile in the processs
 - [ ] ...
 
 ## Development work
