@@ -13,7 +13,8 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "ws:docs": "node scripts/generate-ws-schema.js",
-    "typecheck": "tsc -b --noEmit"
+    "typecheck": "tsc -b --noEmit",
+    "lint": "eslint ."
   },
   "keywords": [
     "janus",
@@ -50,7 +51,10 @@
     "@types/uuid": "^9.0.7",
     "@types/ws": "^8.18.1",
     "drizzle-kit": "^0.21.1",
+    "eslint": "^10.16.0",
+    "globals": "^16.3.0",
     "tsx": "^4.6.0",
-    "typescript": "^5.3.0"
+    "typescript": "^5.3.0",
+    "typescript-eslint": "^8.74.0"
   }
 }

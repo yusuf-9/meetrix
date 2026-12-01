@@ -1,8 +1,17 @@
-import rootConfig from "../../eslint.config";
-import tseslint from "typescript-eslint";
+import rootConfig from "../../eslint.config.js";
+import globals from "globals";
 
 export default [
   ...rootConfig,
+
+  {
+    languageOptions: {
+      globals: globals.node,
+      parserOptions: {
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
 
   {
     files: ["src/**/*.ts"],
@@ -10,16 +19,12 @@ export default [
       ecmaVersion: 2022,
       sourceType: "module",
     },
-    plugins: {
-      "@typescript-eslint": tseslint,
-    },
     rules: {
-      ...tseslint.configs.recommended.rules,
-      "no-unused-vars": ["warn"],
+      "@typescript-eslint/no-unused-vars": "warn",
     },
   },
 
   {
-    ignores: ["dist", "node_modules", "processed"],
+    ignores: ["dist/**", "node_modules/**", "processed/**"],
   },
 ];

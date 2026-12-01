@@ -6,29 +6,29 @@ import reactRefresh from "eslint-plugin-react-refresh";
 export default [
   ...rootConfig,
 
+  reactHooks.configs.flat.recommended,
+
   {
     files: ["**/*.{js,jsx,ts,tsx}"],
     languageOptions: {
-      ecmaVersion: 2020,
+      ecmaVersion: "latest",
+      sourceType: "module",
       globals: globals.browser,
       parserOptions: {
-        ecmaVersion: "latest",
         ecmaFeatures: { jsx: true },
-        sourceType: "module",
+        tsconfigRootDir: import.meta.dirname,
       },
     },
     plugins: {
-      "react-hooks": reactHooks,
       "react-refresh": reactRefresh,
     },
     rules: {
-      ...reactHooks.configs.recommended.rules,
       "react-hooks/exhaustive-deps": "warn",
       "react-refresh/only-export-components": "off",
     },
   },
 
   {
-    ignores: ["dist", "node_modules"],
+    ignores: ["dist/**", "node_modules/**"],
   },
 ];
