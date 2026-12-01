@@ -159,8 +159,6 @@ export default class Config {
     const serverId = process.env.SERVER_ID;
     const baseUrl = process.env.API_BASE_URL || "http://localhost:3000";
 
-    console.log({ env: process.env });
-
     return {
       port: parseInt(port, 10),
       nodeEnv,

@@ -1,4 +1,0 @@
-media: {
-  rtp_port_range = "10000-60000";
-};
-

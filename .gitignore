@@ -1,5 +1,18 @@
 node_modules/
 dist/
 *.tsbuildinfo
+
+# Environment files (keep committed examples only)
 .env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Generated frontend assets served by the server
 apps/server/public/
+
+# Runtime data
+apps/server/upload/
+apps/server/processed/

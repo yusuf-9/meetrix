@@ -22,7 +22,8 @@ export function RoomLoader({ roomParams }) {
   }, [roomManager, setRoomManager]);
 
   const createRoom = useCallback(async () => {
-    const response = await fetch(`${import.meta.env.VITE_API_URL}/room/create`, {
+    const apiBase = import.meta.env.VITE_API_URL || "/api";
+    const response = await fetch(`${apiBase}/room/create`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -44,7 +45,8 @@ export function RoomLoader({ roomParams }) {
 
   const getRoomData = useCallback(
     async (roomId) => {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/room/${roomId}`, {
+      const apiBase = import.meta.env.VITE_API_URL || "/api";
+      const response = await fetch(`${apiBase}/room/${roomId}`, {
         method: "GET",
       });
 
@@ -63,7 +65,8 @@ export function RoomLoader({ roomParams }) {
 
   const joinRoom = useCallback(
     async (roomId) => {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/room/${roomId}/join`, {
+      const apiBase = import.meta.env.VITE_API_URL || "/api";
+      const response = await fetch(`${apiBase}/room/${roomId}/join`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

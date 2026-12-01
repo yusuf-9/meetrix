@@ -1,0 +1,16 @@
+**/node_modules
+**/.git
+**/.env
+**/.env.*
+!**/.env.example
+**/dist
+**/coverage
+**/upload
+**/processed
+**/*.log
+**/*.tsbuildinfo
+plan
+.husky
+apps/load-test
+apps/server/upload
+apps/server/processed

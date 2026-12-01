@@ -1,11 +1,10 @@
 #!/bin/bash
+set -euo pipefail
 
-echo "🚀 Starting production server..."
+echo "Starting production server..."
 
-# Run database migrations
-echo "📊 Running database migrations..."
-npm run db:migrate
+echo "Running database migrations..."
+node dist/core/database/migrate.js
 
-# Start the server
-echo "🌐 Starting server..."
-npm start
+echo "Starting server..."
+node dist/index.js

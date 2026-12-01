@@ -1,0 +1,81 @@
+services:
+  server:
+    image: ${SERVER_IMAGE:-meetrix-server:latest}
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
+        VITE_WS_URL: ${VITE_WS_URL:-}
+    container_name: meetrix-server
+    restart: unless-stopped
+    env_file:
+      - path: apps/server/.env.production
+        required: false
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      SFU_WS_URI: ws://janus-gateway:8188
+      TURN_SERVER_URL: coturn
+    depends_on:
+      postgres:
+        condition: service_healthy
+      janus-gateway:
+        condition: service_started
+      coturn:
+        condition: service_started
+    ports:
+      - "${SERVER_PORT:-3000}:3000"
+    networks:
+      - app-network
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: meetrix-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  janus-gateway:
+    image: canyan/janus-gateway:latest
+    container_name: meetrix-janus
+    restart: unless-stopped
+    ports:
+      - "8088:8088"
+      - "8188:8188"
+      # Keep the published RTP range small; widen only if needed for concurrent media.
+      - "10000-10200:10000-10200/udp"
+    volumes:
+      - ./infrastructure/janus/janus.jcfg:/usr/local/etc/janus/janus.jcfg:ro
+    networks:
+      - app-network
+
+  coturn:
+    image: coturn/coturn:latest
+    container_name: meetrix-coturn
+    restart: unless-stopped
+    ports:
+      - "3478:3478"
+      - "3478:3478/udp"
+    volumes:
+      - ./infrastructure/coturn/turnserver.dev.conf:/etc/coturn/turnserver.conf:ro
+    networks:
+      - app-network
+
+volumes:
+  postgres_data:
+
+networks:
+  app-network:
+    driver: bridge

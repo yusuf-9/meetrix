@@ -31,7 +31,8 @@ class RoomManager {
     return new Promise((resolve, reject) => {
       try {
         // Construct WebSocket URL with query parameters for authentication
-        const baseUrl = import.meta.env.VITE_WS_URL.replace(/^http/, "ws");
+        const rawBase = import.meta.env.VITE_WS_URL || window.location.origin;
+        const baseUrl = rawBase.replace(/^http/, "ws");
         const wsUrl = `${baseUrl}/api/socket/?access_token=${encodeURIComponent(userToken)}`;
 
         console.log(
@@ -1175,7 +1176,7 @@ class RoomManager {
   }
 
   // WebRTC Helper Methods
-  createPublisherPeerConnection(feedId, localStream, handleId) {
+  createPublisherPeerConnection(feedId, localStream) {
     if (!localStream) {
       console.error("No local stream available for publisher");
       return;
@@ -1853,7 +1854,8 @@ class RoomManager {
     try {
       console.log("🚪 Leaving room:", roomId);
 
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/room/${roomId}/leave`, {
+      const apiBase = import.meta.env.VITE_API_URL || "/api";
+      const response = await fetch(`${apiBase}/room/${roomId}/leave`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
