@@ -14,17 +14,18 @@ import {
   Message,
 } from "./types.js";
 import {
+  CHANNELS,
+  EVENTS,
   validateClientMessage,
   validatePubSubRoomBroadcast,
   type ClientToServerMessage,
   type RTCIceCandidateData,
   type MediaStreamToggleData,
-  ClientToServerMessages,
-} from "./schema.js";
+  type ClientToServerMessages,
+} from "@meetrix/shared";
 import DatabaseService from "../database/index.js";
 import PubSubService from "../pubsub/index.js";
 import { messages } from "../database/schema.js";
-import { CHANNELS, EVENTS } from "./constants.js";
 import SfuManager from "../sfu-manager/index.js";
 import ConfigService from "../config/index.js";
 import { createUserFriendlyErrorMessage } from "./utils.js";

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import useStore from "../../../../store";
-import { EVENTS } from "../../constants";
+import { EVENTS } from "@meetrix/shared";
 import Prompt from "./components/Prompt";
 import RequestCamera from "./components/RequestCamera";
 import VideoFeed from "./components/VideoFeed";

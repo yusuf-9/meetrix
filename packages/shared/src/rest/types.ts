@@ -1,5 +1,5 @@
-export type SuccessResponseType = {
-  data: any;
+export type SuccessResponseType<T = unknown> = {
+  data: T;
   message: string;
 };
 

@@ -13,7 +13,8 @@ infrastructure/
   docker/          # Compose files for infra / production
   janus/           # Janus Gateway configs
   coturn/          # TURN server configs
-packages/          # Shared packages
+packages/
+  shared/          # Shared REST and WebSocket schemas used by server + client
 ```
 
 ## Installation
@@ -49,20 +50,22 @@ make migrate
 
 ### Root
 
-| Command                                     | What it does                                          |
-| ------------------------------------------- | ----------------------------------------------------- |
-| `pnpm install`                              | Install workspace deps                                |
-| `pnpm dev`                                  | Start infra + server + client together                |
-| `pnpm run dev:infra`                        | Start Docker infra (foreground)                       |
-| `pnpm run dev:server`                       | Start backend only                                    |
-| `pnpm run dev:client`                       | Start frontend only                                   |
-| `pnpm run build`                            | Build client into server `public/`, then build server |
-| `pnpm run build:client`                     | Build client only                                     |
-| `pnpm run build:server`                     | Build server only                                     |
-| `pnpm run typecheck`                        | Typecheck packages that support it                    |
-| `pnpm run lint`                             | Lint the monorepo                                     |
-| `pnpm run format` / `pnpm run format:check` | Prettier write / check                                |
-| `pnpm run test`                             | Build, then run package tests                         |
+| Command                                     | What it does                               |
+| ------------------------------------------- | ------------------------------------------ |
+| `pnpm install`                              | Install workspace deps                     |
+| `pnpm dev`                                  | Start infra + server + client together     |
+| `pnpm run dev:infra`                        | Start Docker infra (foreground)            |
+| `pnpm run dev:shared`                       | Watch shared schemas and rebuild on change |
+| `pnpm run dev:server`                       | Build shared, then start backend only      |
+| `pnpm run dev:client`                       | Build shared, then start frontend only     |
+| `pnpm run build`                            | Build shared, client, then server          |
+| `pnpm run build:shared`                     | Build the shared schema package            |
+| `pnpm run build:client`                     | Build shared, then build client only       |
+| `pnpm run build:server`                     | Build shared, then build server only       |
+| `pnpm run typecheck`                        | Typecheck packages that support it         |
+| `pnpm run lint`                             | Lint the monorepo                          |
+| `pnpm run format` / `pnpm run format:check` | Prettier write / check                     |
+| `pnpm run test`                             | Build, then run package tests              |
 
 Makefile helpers (also from root):
 

@@ -5,7 +5,7 @@
 
 ## Codebase imporovements
 
-- [ ] Create a shared package for rest API and websocket payload schemas. Consume them in the server and client
+- [x] Create a shared package for rest API and websocket payload schemas. Consume them in the server and client
 - [ ] ...
 
 ## Development work

@@ -591,7 +591,7 @@ export type ServerToClientMessage = z.infer<typeof ServerToClientMessageSchema>;
 export type ClientToServerMessages = {
   BASE: {
     type: string;
-    data?: any;
+    data?: unknown;
   };
   [EVENTS.PING]: z.infer<typeof ClientToServerMessageSchemas.PING>;
   [EVENTS.SEND_MESSAGE]: z.infer<typeof ClientToServerMessageSchemas.SEND_MESSAGE>;
@@ -635,7 +635,7 @@ export type ClientToServerMessages = {
 export type ServerToClientMessages = {
   BASE: {
     type: string;
-    data?: any;
+    data?: unknown;
   };
   [EVENTS.CONNECTED]: z.infer<typeof ServerToClientMessageSchemas.CONNECTED>;
   [EVENTS.MESSAGE_SENT]: z.infer<typeof ServerToClientMessageSchemas.MESSAGE_SENT>;

@@ -7,11 +7,7 @@ import DatabaseService from "../../../database/index.js";
 import Config from "../../../config/index.js";
 import { rooms } from "../../../database/schema.js";
 import CustomError from "../../../../utility-types/error.js";
-import { roomIdParamSchema } from "../room/schemas.js";
-
-const userIdParamSchema = z.object({
-  userId: z.string().uuid("Invalid user ID format"),
-});
+import { roomIdParamSchema, userIdParamSchema } from "@meetrix/shared";
 
 interface ProcessedFileMetadata {
   callStart?: string;

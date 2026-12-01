@@ -3,7 +3,7 @@ import DatabaseService from "../database/index.js";
 import PubSubService from "../pubsub/index.js";
 import SfuClient from "../sfu-client/index.js";
 import ConfigService from "../config/index.js";
-import { ClientToServerMessages, MediaStreamToggleData } from "../ws/schema.js";
+import { EVENTS, type ClientToServerMessages, type MediaStreamToggleData } from "@meetrix/shared";
 import { ServerToClientMessages } from "../ws/types.js";
 import {
   JanusEvent,
@@ -25,7 +25,6 @@ import {
   VideoRoomWebRTCConnectionSuccessEventSchema,
 } from "../sfu-client/schemas.js";
 import SocketServer from "../ws/index.js";
-import { EVENTS } from "../ws/constants.js";
 import { StandardizedPublisher } from "../database/types.js";
 import { retryPromiseIfFails } from "../../utils/index.js";
 import { on } from "events";

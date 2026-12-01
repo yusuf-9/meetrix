@@ -1,6 +1,6 @@
 import { WebSocket } from "ws";
 
-// Re-export all types from schema (single source of truth)
+// Re-export all shared types (single source of truth)
 export type {
   User,
   Message,
@@ -12,7 +12,7 @@ export type {
   ServerToClientMessages,
   PubSubMessage,
   PubSubRoomBroadcast,
-} from "./schema.js";
+} from "@meetrix/shared";
 
 // Extended WebSocket with authentication data
 // This is the only type that's not schema-derived since it extends WebSocket

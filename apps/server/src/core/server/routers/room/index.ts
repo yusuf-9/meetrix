@@ -5,16 +5,18 @@ import DatabaseService from "../../../database/index.js";
 import { rooms, users, messages } from "../../../database/schema.js";
 import AuthService from "../../../auth/index.js";
 import CustomError from "../../../../utility-types/error.js";
-import { ValidationErrorResponseType, ValidationErrorField } from "../../types/index.js";
 import {
+  CHANNELS,
+  EVENTS,
   createRoomSchema,
   updateRoomSchema,
   joinRoomSchema,
   roomIdParamSchema,
-} from "./schemas.js";
+  type PubSubMessage,
+  type ValidationErrorResponseType,
+  type ValidationErrorField,
+} from "@meetrix/shared";
 import PubSubService from "../../../pubsub/index.js";
-import { CHANNELS, EVENTS } from "../../../ws/constants.js";
-import { PubSubMessage } from "../../../ws/types.js";
 
 export default class RoomRouter {
   private router: express.Router;

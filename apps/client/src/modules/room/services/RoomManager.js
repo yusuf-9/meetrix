@@ -1,4 +1,9 @@
-import { EVENTS } from "../constants";
+import {
+  EVENTS,
+  ClientToServerMessageSchema,
+  ServerToClientMessageSchema,
+  roomIdParamSchema,
+} from "@meetrix/shared";
 import useStore from "../../../store";
 import { wrapRTCStatsWithDefaultOptions } from "../../../lib/rtcstats-js/rtcstats.js";
 
@@ -83,8 +88,13 @@ class RoomManager {
       const message = JSON.parse(event.data);
       console.log("📨 WebSocket message received:", message);
 
+      const parsed = ServerToClientMessageSchema.safeParse(message);
+      if (!parsed.success) {
+        console.warn("⚠️ Invalid server WebSocket message:", parsed.error.issues);
+      }
+
       // Handle different message types
-      this.routeMessage(message);
+      this.routeMessage(parsed.success ? parsed.data : message);
     } catch (error) {
       console.error("❌ Failed to parse WebSocket message:", error);
     }
@@ -1045,8 +1055,15 @@ class RoomManager {
       if (data !== undefined) {
         message.data = data;
       }
-      console.log("📤 Sending WebSocket message:", message);
-      this.webSocket.send(JSON.stringify(message));
+
+      const parsed = ClientToServerMessageSchema.safeParse(message);
+      if (!parsed.success) {
+        console.error("❌ Invalid client WebSocket message:", parsed.error.issues, { type, data });
+        return false;
+      }
+
+      console.log("📤 Sending WebSocket message:", parsed.data);
+      this.webSocket.send(JSON.stringify(parsed.data));
       return true;
     } else {
       console.error("❌ WebSocket not connected, cannot send message:", { type, data });
@@ -1115,7 +1132,10 @@ class RoomManager {
   }
 
   toggleMediaStream(feedId, mediaType, enabled) {
-    return this.sendMessage(EVENTS.TOGGLE_MEDIA_STREAM, { feedId, mediaType, enabled });
+    const feed = useStore.getState().getFeedByFeedId(feedId);
+    const audio = mediaType === "audio" ? enabled : (feed?.audioEnabled ?? true);
+    const video = mediaType === "video" ? enabled : (feed?.videoEnabled ?? true);
+    return this.sendMessage(EVENTS.TOGGLE_MEDIA_STREAM, { feedId, audio, video });
   }
 
   leaveConference() {
@@ -1855,7 +1875,8 @@ class RoomManager {
       console.log("🚪 Leaving room:", roomId);
 
       const apiBase = import.meta.env.VITE_API_URL || "/api";
-      const response = await fetch(`${apiBase}/room/${roomId}/leave`, {
+      const params = roomIdParamSchema.parse({ roomId });
+      const response = await fetch(`${apiBase}/room/${params.roomId}/leave`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

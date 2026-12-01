@@ -6,7 +6,7 @@ import DatabaseService from "../database/index.js";
 import HealthRouter from "./routers/health/index.js";
 import Config from "../config/index.js";
 import AuthService from "../auth/index.js";
-import { ErrorResponseType } from "./types/index.js";
+import type { ErrorResponseType } from "@meetrix/shared";
 import CustomError from "../../utility-types/error.js";
 import RoomRouter from "./routers/room/index.js";
 import StatsRouter from "./routers/stats/index.js";

@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from "react";
+import { createRoomSchema, joinRoomSchema, roomIdParamSchema } from "@meetrix/shared";
 import useStore from "../../../store";
 import RoomManager from "../services/RoomManager";
 
@@ -23,16 +24,18 @@ export function RoomLoader({ roomParams }) {
 
   const createRoom = useCallback(async () => {
     const apiBase = import.meta.env.VITE_API_URL || "/api";
+    const payload = createRoomSchema.parse({
+      name: roomParams.roomName,
+      description: `Room created by ${roomParams.userName}`,
+      type: roomParams.roomType,
+    });
+
     const response = await fetch(`${apiBase}/room/create`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        name: roomParams.roomName,
-        description: `Room created by ${roomParams.userName}`,
-        type: roomParams.roomType,
-      }),
+      body: JSON.stringify(payload),
     });
 
     const data = await response.json();
@@ -46,7 +49,8 @@ export function RoomLoader({ roomParams }) {
   const getRoomData = useCallback(
     async (roomId) => {
       const apiBase = import.meta.env.VITE_API_URL || "/api";
-      const response = await fetch(`${apiBase}/room/${roomId}`, {
+      const params = roomIdParamSchema.parse({ roomId });
+      const response = await fetch(`${apiBase}/room/${params.roomId}`, {
         method: "GET",
       });
 
@@ -66,12 +70,15 @@ export function RoomLoader({ roomParams }) {
   const joinRoom = useCallback(
     async (roomId) => {
       const apiBase = import.meta.env.VITE_API_URL || "/api";
-      const response = await fetch(`${apiBase}/room/${roomId}/join`, {
+      const params = roomIdParamSchema.parse({ roomId });
+      const payload = joinRoomSchema.parse({ name: roomParams.userName });
+
+      const response = await fetch(`${apiBase}/room/${params.roomId}/join`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ name: roomParams.userName }),
+        body: JSON.stringify(payload),
       });
 
       const data = await response.json();

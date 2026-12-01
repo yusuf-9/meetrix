@@ -24,9 +24,8 @@ import {
   StandardizedPublisher,
 } from "../database/types.js";
 import SfuManager from "../sfu-manager/index.js";
-import { MediaStreamToggleData, RTCIceCandidateData } from "../ws/schema.js";
+import { EVENTS, type MediaStreamToggleData, type RTCIceCandidateData } from "@meetrix/shared";
 import { mediaHandleTypeEnum } from "../database/schema.js";
-import { EVENTS } from "../ws/constants.js";
 
 export default class SfuClient {
   private authService: AuthService;
