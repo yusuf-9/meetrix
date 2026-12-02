@@ -12,9 +12,12 @@
   "dependencies": {
     "@meetrix/shared": "workspace:*",
     "@tailwindcss/vite": "^4.1.11",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.86.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "sdp": "^3.2.2",
+    "tailwind-merge": "^3.7.3",
     "zustand": "^5.0.7"
   },
   "devDependencies": {

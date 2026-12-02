@@ -44,28 +44,25 @@ export function RoomLoader({ roomParams }) {
     }
 
     return data.data.id;
-  }, [roomParams.roomName, roomParams.userName]);
+  }, [roomParams.roomName, roomParams.userName, roomParams.roomType]);
 
-  const getRoomData = useCallback(
-    async (roomId) => {
-      const apiBase = import.meta.env.VITE_API_URL || "/api";
-      const params = roomIdParamSchema.parse({ roomId });
-      const response = await fetch(`${apiBase}/room/${params.roomId}`, {
-        method: "GET",
-      });
+  const getRoomData = useCallback(async (roomId) => {
+    const apiBase = import.meta.env.VITE_API_URL || "/api";
+    const params = roomIdParamSchema.parse({ roomId });
+    const response = await fetch(`${apiBase}/room/${params.roomId}`, {
+      method: "GET",
+    });
 
-      const data = await response.json();
-      if (!response.ok) {
-        if (response.status === 404) {
-          throw new Error("Room not found. Please check the room ID and try again.");
-        }
-        throw new Error(data.error || "Failed to fetch room data");
+    const data = await response.json();
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new Error("Room not found. Please check the room ID and try again.");
       }
+      throw new Error(data.error || "Failed to fetch room data");
+    }
 
-      return data.data;
-    },
-    [createRoom],
-  );
+    return data.data;
+  }, []);
 
   const joinRoom = useCallback(
     async (roomId) => {

@@ -1,100 +1,91 @@
 import { useEffect } from "react";
+import { AlertTriangle, Camera, CheckCircle2, Info, ShieldAlert, X } from "lucide-react";
 import useStore from "../../../../../store";
+import { cn } from "../../../../../lib/cn";
 
-const Notification = ({ notification, onRemove }) => {
+const variants = {
+  success: {
+    icon: CheckCircle2,
+    iconClass: "bg-success-soft text-success",
+  },
+  warning: {
+    icon: AlertTriangle,
+    iconClass: "bg-warning-soft text-warning",
+  },
+  moderation: {
+    icon: ShieldAlert,
+    iconClass: "bg-danger-soft text-danger",
+  },
+  screenshot: {
+    icon: Camera,
+    iconClass: "bg-accent-soft text-accent",
+  },
+  default: {
+    icon: Info,
+    iconClass: "bg-surface-hover text-muted-strong",
+  },
+};
+
+function Notification({ notification, onRemove }) {
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       onRemove(notification.id);
-    }, 5000); // Remove after 5 seconds
+    }, 5000);
 
-    return () => clearTimeout(timer);
+    return () => window.clearTimeout(timer);
   }, [notification.id, onRemove]);
 
-  const getNotificationIcon = (type) => {
-    switch (type) {
-      case "moderation":
-        return "🔨";
-      case "screenshot":
-        return "📸";
-      case "warning":
-        return "⚠️";
-      default:
-        return "ℹ️";
-    }
-  };
-
-  const getNotificationColor = (type) => {
-    switch (type) {
-      case "moderation":
-        return "bg-red-600 border-red-500";
-      case "screenshot":
-        return "bg-blue-600 border-blue-500";
-      case "warning":
-        return "bg-yellow-600 border-yellow-500";
-      default:
-        return "bg-slate-600 border-slate-500";
-    }
-  };
+  const variant = variants[notification.type] || variants.default;
+  const Icon = variant.icon;
 
   return (
     <div
-      className={`flex items-center gap-3 px-4 py-3 rounded-lg border-2 backdrop-blur-sm shadow-lg animate-slide-in ${getNotificationColor(notification.type)} text-white`}
+      role="status"
+      className="flex w-full animate-toast-in items-start gap-3 rounded-xl border border-white/10 bg-surface-raised/95 p-3 shadow-elevated backdrop-blur"
     >
-      <div className="text-xl">{getNotificationIcon(notification.type)}</div>
-      <div className="flex-1">
-        <div className="font-medium text-sm">{notification.title}</div>
+      <span
+        className={cn(
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
+          variant.iconClass,
+        )}
+      >
+        <Icon className="h-4 w-4" />
+      </span>
+
+      <div className="min-w-0 flex-1 pt-0.5">
+        <p className="text-sm font-medium text-foreground">{notification.title}</p>
         {notification.message && (
-          <div className="text-xs opacity-90 mt-1">{notification.message}</div>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted">{notification.message}</p>
         )}
       </div>
+
       <button
+        type="button"
+        aria-label="Dismiss notification"
         onClick={() => onRemove(notification.id)}
-        className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-white/20 transition-colors"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-white/10 hover:text-foreground"
       >
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M6 18L18 6M6 6l12 12"
-          />
-        </svg>
+        <X className="h-3.5 w-3.5" />
       </button>
     </div>
   );
-};
+}
 
-const Notifications = () => {
+export function Notifications() {
   const { notifications = [], removeNotification } = useStore();
 
+  if (notifications.length === 0) return null;
+
   return (
-    <div className="fixed top-4 right-4 z-50 space-y-2 max-w-sm">
+    <div
+      aria-live="polite"
+      className="pointer-events-none fixed right-3 top-3 z-[60] flex w-[calc(100%-1.5rem)] max-w-sm flex-col gap-2 sm:right-4 sm:top-4"
+    >
       {notifications.map((notification) => (
-        <Notification
-          key={notification.id}
-          notification={notification}
-          onRemove={removeNotification}
-        />
+        <div key={notification.id} className="pointer-events-auto">
+          <Notification notification={notification} onRemove={removeNotification} />
+        </div>
       ))}
-
-      <style jsx>{`
-        @keyframes slide-in {
-          from {
-            transform: translateX(100%);
-            opacity: 0;
-          }
-          to {
-            transform: translateX(0);
-            opacity: 1;
-          }
-        }
-
-        .animate-slide-in {
-          animation: slide-in 0.3s ease-out;
-        }
-      `}</style>
     </div>
   );
-};
-
-export default Notifications;
+}

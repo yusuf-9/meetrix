@@ -1,361 +1,409 @@
 import { memo, useEffect, useRef, useState } from "react";
+import {
+  Camera,
+  Check,
+  Hand,
+  Loader2,
+  Maximize2,
+  MicOff,
+  Minimize2,
+  MoreVertical,
+  ShieldAlert,
+  SlidersHorizontal,
+  VideoOff,
+  X,
+} from "lucide-react";
 import FeedReactions from "./FeedReactions";
+import { Avatar } from "../../../../../components/ui/Avatar";
+import { IconButton } from "../../../../../components/ui/IconButton";
+import { Tooltip } from "../../../../../components/ui/Tooltip";
+import { cn } from "../../../../../lib/cn";
 
-const VideoFeed = memo(
-  ({
-    videoEnabled,
+const resolutionLabels = {
+  h: "High",
+  m: "Medium",
+  l: "Low",
+};
+
+function MenuItem({ icon: Icon, children, onClick, destructive = false }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors hover:bg-white/10",
+        destructive ? "text-danger" : "text-foreground",
+      )}
+    >
+      <Icon className="h-4 w-4 shrink-0" />
+      {children}
+    </button>
+  );
+}
+
+const VideoFeed = memo(function VideoFeed({
+  feed,
+  userName,
+  isHost = false,
+  variant = "grid",
+  isExpanded = false,
+  compact = false,
+  onExpand = null,
+  onTakeScreenshot = null,
+  onModerateFeed = null,
+  onConfigureFeed = null,
+  onConfigureFeedSubscription = null,
+}) {
+  const videoRef = useRef(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [qualityOpen, setQualityOpen] = useState(false);
+  const [tempResolutions, setTempResolutions] = useState(feed.simulcastResolutions || []);
+  const [tempSubscriptionResolution, setTempSubscriptionResolution] = useState(
+    feed.subscribedResolution || "h",
+  );
+
+  const {
+    feedId,
+    userId,
+    feedType,
+    stream,
     audioEnabled,
-    videoStream,
-    userName,
-    isLocal = false,
-    handRaised = false,
-    isCompact = false,
-    feedId = null,
-    userId = null,
-    isHost = false,
-    onTakeScreenshot = null,
-    onModerateFeed = null,
-    // Simulcast props
+    videoEnabled,
+    handRaised,
+    isLocal,
     simulcastResolutions = [],
-    subscribedResolution = null,
-    onConfigureFeed = null,
-    onConfigureFeedSubscription = null,
-  }) => {
-    const videoRef = useRef(null);
-    const [dropdownOpen, setDropdownOpen] = useState(false);
+  } = feed;
 
-    // Simulcast configuration state
-    const [showSimulcastConfig, setShowSimulcastConfig] = useState(false);
-    const [tempResolutions, setTempResolutions] = useState(simulcastResolutions || []);
-    const [tempSubscriptionResolution, setTempSubscriptionResolution] = useState(
-      subscribedResolution || "h",
-    );
+  const isScreenShare = feedType === "screenshare";
+  const showVideo = Boolean(stream) && videoEnabled;
+  const mirror = isLocal && !isScreenShare;
+  const availableResolutions = isLocal ? ["h", "m", "l"] : simulcastResolutions;
+  const isThumb = variant === "thumb";
 
-    // Available resolutions for remote feeds (only show what the publisher is actually streaming)
-    const availableResolutions = isLocal ? ["h", "m", "l"] : simulcastResolutions || [];
+  useEffect(() => {
+    const videoElement = videoRef.current;
+    if (!videoElement || !stream) return;
 
-    useEffect(() => {
-      const videoElement = videoRef.current;
-      if (videoElement && videoStream) {
-        videoElement.srcObject = videoStream;
+    if (videoElement.srcObject !== stream) {
+      videoElement.srcObject = stream;
+    }
 
-        // For remote users, ensure audio plays even when video is disabled
-        if (!isLocal) {
-          videoElement.play().catch((error) => {
-            console.warn("Video play failed:", error);
-          });
-        }
-      }
-    }, [videoStream, isLocal]);
+    if (!isLocal) {
+      videoElement.play().catch((error) => {
+        console.warn("Video play failed:", error);
+      });
+    }
+  }, [stream, isLocal]);
 
-    // Update temp state when props change
-    useEffect(() => {
-      setTempResolutions(simulcastResolutions || []);
-      setTempSubscriptionResolution(subscribedResolution || "h");
-    }, [simulcastResolutions, subscribedResolution]);
+  useEffect(() => {
+    setTempResolutions(feed.simulcastResolutions || []);
+    setTempSubscriptionResolution(feed.subscribedResolution || "h");
+  }, [feed.simulcastResolutions, feed.subscribedResolution]);
 
-    // Simulcast configuration handlers
-    const handleResolutionToggle = (resolution) => {
-      if (tempResolutions.includes(resolution)) {
-        setTempResolutions(tempResolutions.filter((r) => r !== resolution));
-      } else {
-        setTempResolutions([...tempResolutions, resolution]);
-      }
-    };
+  const closeMenu = () => {
+    setMenuOpen(false);
+    setQualityOpen(false);
+  };
 
-    const handleSaveSimulcastConfig = () => {
-      if (isLocal && onConfigureFeed && feedId) {
-        // Simulcast is always enabled, just update resolutions
-        onConfigureFeed(feedId, true, tempResolutions.length > 0 ? tempResolutions : null);
-      }
-      setShowSimulcastConfig(false);
-      setDropdownOpen(false);
-    };
+  const handleSaveSimulcast = () => {
+    if (isLocal && onConfigureFeed && feedId) {
+      onConfigureFeed(feedId, true, tempResolutions.length > 0 ? tempResolutions : null);
+    }
+    closeMenu();
+  };
 
-    const handleSubscriptionChange = (resolution) => {
-      setTempSubscriptionResolution(resolution);
-      if (!isLocal && onConfigureFeedSubscription && feedId) {
-        onConfigureFeedSubscription(feedId, resolution);
-      }
-      setDropdownOpen(false);
-    };
+  const handleSubscriptionChange = (resolution) => {
+    setTempSubscriptionResolution(resolution);
+    if (!isLocal && onConfigureFeedSubscription && feedId) {
+      onConfigureFeedSubscription(feedId, resolution);
+    }
+    closeMenu();
+  };
 
-    return (
-      <div
-        className={`relative bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/50 shadow-xl overflow-hidden group hover:border-violet-500/70 transition-all duration-300 rounded-lg min-h-0 ${isCompact ? "aspect-video" : "border-2 rounded-xl"}`}
-      >
-        {!videoStream ? (
-          <div className="w-full h-full flex items-center justify-center bg-slate-800">
-            <div className="text-center">
-              <div className="w-20 h-20 bg-slate-700 rounded-full flex items-center justify-center mx-auto mb-3">
-                <div className="w-8 h-8 border-4 border-slate-500 border-t-slate-300 rounded-full animate-spin"></div>
-              </div>
-              <p className="text-sm text-slate-400 font-medium">{userName}</p>
-              <p className="text-xs text-slate-500 mt-1">Connecting...</p>
-            </div>
-          </div>
-        ) : (
-          <>
-            {/* Always render video element for audio playback, but conditionally show it */}
-            <video
-              ref={videoRef}
-              className={`w-full h-full object-cover ${!videoEnabled ? "invisible" : ""}`}
-              autoPlay
-              playsInline
-              muted={isLocal} // Only mute local video to prevent feedback
-              controls={false}
-            />
+  const handleTileClick = () => {
+    if (isThumb && onExpand) onExpand();
+  };
 
-            {/* Show placeholder when video is disabled but stream exists */}
-            {!videoEnabled && (
-              <div className="absolute inset-0 w-full h-full flex items-center justify-center bg-slate-800">
-                <div className="text-center">
-                  <div className="w-20 h-20 bg-slate-700 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <svg
-                      className="w-10 h-10 text-slate-400"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                      />
-                    </svg>
-                  </div>
-                  <p className="text-sm text-slate-400 font-medium">{userName}</p>
+  const handleTileKeyDown = (event) => {
+    if (!isThumb || !onExpand) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onExpand();
+    }
+  };
+
+  return (
+    <div
+      role={isThumb ? "button" : undefined}
+      tabIndex={isThumb ? 0 : undefined}
+      onClick={handleTileClick}
+      onKeyDown={handleTileKeyDown}
+      className={cn(
+        "group relative min-h-0 bg-[#101214]",
+        variant === "thumb"
+          ? "aspect-video w-36 shrink-0 cursor-pointer rounded-lg border border-white/10 transition-colors hover:border-accent/60 md:w-full"
+          : "h-full w-full rounded-xl border border-white/10 shadow-tile transition-colors hover:border-white/25",
+        isExpanded && "rounded-2xl border-white/15",
+      )}
+    >
+      <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
+        <video
+          ref={videoRef}
+          autoPlay
+          playsInline
+          muted={isLocal}
+          controls={false}
+          className={cn(
+            "h-full w-full object-cover transition-opacity duration-200",
+            showVideo ? "opacity-100" : "opacity-0",
+            mirror && "scale-x-[-1]",
+          )}
+        />
+
+        {!showVideo && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.05),transparent_65%)]">
+            {stream ? (
+              <>
+                <Avatar name={userName} size={variant === "thumb" ? "md" : "xl"} />
+                <p
+                  className={cn(
+                    "max-w-[85%] truncate font-medium text-muted",
+                    variant === "thumb" ? "text-[10px]" : "text-sm",
+                  )}
+                >
+                  {userName}
+                </p>
+              </>
+            ) : (
+              <>
+                <Avatar name={userName} size={variant === "thumb" ? "sm" : "lg"} />
+                <div className="flex items-center gap-1.5 text-muted">
+                  <Loader2
+                    className={cn("animate-spin", variant === "thumb" ? "h-3 w-3" : "h-4 w-4")}
+                  />
+                  <span className={variant === "thumb" ? "text-[10px]" : "text-xs"}>
+                    Connecting…
+                  </span>
                 </div>
-              </div>
+              </>
             )}
-          </>
-        )}
-
-        {/* User label */}
-        {isCompact ? (
-          <div className="absolute bottom-1 left-1 right-1 flex items-center justify-between gap-1">
-            <span className="bg-black/70 text-white px-1.5 py-0.5 rounded text-xs font-medium truncate max-w-[70%] backdrop-blur-sm">
-              {userName}
-            </span>
-            <div className="flex gap-0.5 flex-shrink-0">
-              {handRaised && <span className="text-xs">✋</span>}
-              {!audioEnabled && <span className="text-xs bg-red-500 rounded px-0.5">M</span>}
-              {!videoEnabled && <span className="text-xs bg-orange-500 rounded px-0.5">V</span>}
-            </div>
           </div>
-        ) : (
-          <>
-            <div className="absolute bottom-3 left-3 bg-black/70 text-white px-3 py-1.5 rounded-lg text-sm font-medium backdrop-blur-sm">
-              {userName}
-            </div>
-
-            {/* Status indicators */}
-            <div className="absolute bottom-3 right-3 flex gap-2">
-              {handRaised && (
-                <div className="w-10 h-10 bg-yellow-500 rounded-full flex items-center justify-center shadow-lg border-2 border-yellow-400 animate-pulse">
-                  <span className="text-white text-lg">✋</span>
-                </div>
-              )}
-              {!videoEnabled && (
-                <div className="w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center shadow-lg border-2 border-orange-400">
-                  <svg
-                    className="w-5 h-5 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M18.364 18.364L5.636 5.636"
-                    />
-                  </svg>
-                </div>
-              )}
-              {!audioEnabled && (
-                <div className="w-10 h-10 bg-red-500 rounded-full flex items-center justify-center shadow-lg border-2 border-red-400">
-                  <svg
-                    className="w-5 h-5 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"
-                    />
-                  </svg>
-                </div>
-              )}
-            </div>
-          </>
         )}
 
-        {/* 3-dot dropdown menu — hidden in compact mode */}
-        {!isCompact && (!isLocal || (onTakeScreenshot && isLocal)) && (
-          <div className="absolute top-3 right-3">
-            <div className="relative">
-              <button
-                onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="w-8 h-8 bg-black/70 hover:bg-black/90 text-white rounded-full flex items-center justify-center backdrop-blur-sm transition-colors"
-                title="Options"
-              >
-                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-                </svg>
-              </button>
+        {isScreenShare && !isThumb && (
+          <div className="absolute left-2 top-2 rounded-full border border-white/10 bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur">
+            Presenting
+          </div>
+        )}
 
-              {dropdownOpen && (
-                <div className="absolute right-0 top-10 bg-slate-800 border border-slate-600 rounded-lg shadow-xl py-2 w-48 z-20">
+        <div
+          className={cn(
+            "absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/70 via-black/20 to-transparent",
+            isThumb ? "p-1.5" : "p-2.5",
+          )}
+        >
+          <span
+            className={cn(
+              "max-w-[70%] truncate rounded-md bg-black/60 font-medium text-white backdrop-blur-sm",
+              isThumb ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-1 text-xs",
+            )}
+          >
+            {userName}
+          </span>
+
+          <div className="flex shrink-0 items-center gap-1">
+            {handRaised && (
+              <span
+                className={cn(
+                  "inline-flex items-center justify-center rounded-full bg-warning-strong text-[#201a00]",
+                  isThumb ? "h-5 w-5" : "h-6 w-6",
+                )}
+                title="Hand raised"
+              >
+                <Hand className={isThumb ? "h-3 w-3" : "h-3.5 w-3.5"} />
+              </span>
+            )}
+            {!audioEnabled && (
+              <span
+                className={cn(
+                  "inline-flex items-center justify-center rounded-full bg-danger-strong text-white",
+                  isThumb ? "h-5 w-5" : "h-6 w-6",
+                )}
+                title="Microphone off"
+              >
+                <MicOff className={isThumb ? "h-3 w-3" : "h-3.5 w-3.5"} />
+              </span>
+            )}
+            {!videoEnabled && (
+              <span
+                className={cn(
+                  "inline-flex items-center justify-center rounded-full bg-surface-hover text-foreground",
+                  isThumb ? "h-5 w-5" : "h-6 w-6",
+                )}
+                title="Camera off"
+              >
+                <VideoOff className={isThumb ? "h-3 w-3" : "h-3.5 w-3.5"} />
+              </span>
+            )}
+          </div>
+        </div>
+
+        <FeedReactions feedId={feedId || feed.id} />
+      </div>
+
+      {!isThumb && onExpand && (
+        <div
+          className={cn(
+            "absolute right-2 top-2 flex items-center gap-1 transition-opacity",
+            isExpanded || menuOpen || qualityOpen
+              ? "opacity-100"
+              : "opacity-0 focus-within:opacity-100 group-hover:opacity-100",
+          )}
+        >
+          <Tooltip label={isExpanded ? "Back to grid" : "Expand"}>
+            <IconButton
+              size="sm"
+              tone="ghost"
+              label={isExpanded ? "Back to grid" : "Expand"}
+              className="border border-white/10 bg-black/60 text-white backdrop-blur hover:bg-black/80"
+              onClick={(event) => {
+                event.stopPropagation();
+                onExpand();
+              }}
+            >
+              {isExpanded ? <Minimize2 /> : <Maximize2 />}
+            </IconButton>
+          </Tooltip>
+
+          {!compact && (
+            <div className="relative">
+              <Tooltip label="More options">
+                <IconButton
+                  size="sm"
+                  tone="ghost"
+                  label="More options"
+                  className="border border-white/10 bg-black/60 text-white backdrop-blur hover:bg-black/80"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setMenuOpen((open) => !open);
+                  }}
+                >
+                  <MoreVertical />
+                </IconButton>
+              </Tooltip>
+
+              {menuOpen && (
+                <div className="absolute right-0 top-[calc(100%+6px)] z-30 w-60 animate-fade-in overflow-hidden rounded-xl border border-white/10 bg-surface-raised py-1 shadow-elevated">
                   {onTakeScreenshot && (
-                    <button
+                    <MenuItem
+                      icon={Camera}
                       onClick={() => {
                         onTakeScreenshot(feedId, userId);
-                        setDropdownOpen(false);
+                        closeMenu();
                       }}
-                      className="w-full px-4 py-2 text-left text-white hover:bg-slate-700 transition-colors text-sm flex items-center gap-2"
                     >
-                      <svg
-                        className="w-4 h-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
-                        />
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
-                        />
-                      </svg>
-                      Take Screenshot
-                    </button>
+                      Take screenshot
+                    </MenuItem>
                   )}
+
                   {!isLocal && isHost && onModerateFeed && (
-                    <button
+                    <MenuItem
+                      icon={ShieldAlert}
+                      destructive
                       onClick={() => {
                         onModerateFeed(feedId, userId);
-                        setDropdownOpen(false);
+                        closeMenu();
                       }}
-                      className="w-full px-4 py-2 text-left text-red-400 hover:bg-slate-700 transition-colors text-sm flex items-center gap-2"
                     >
-                      <svg
-                        className="w-4 h-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"
-                        />
-                      </svg>
-                      Moderate Feed
-                    </button>
+                      Moderate feed
+                    </MenuItem>
                   )}
 
-                  {/* Simulcast Options */}
                   {feedId && (isLocal ? onConfigureFeed : onConfigureFeedSubscription) && (
                     <>
-                      {(onTakeScreenshot || (isHost && onModerateFeed) || feedId) && (
-                        <div className="h-px bg-slate-600 my-2"></div>
-                      )}
-
+                      <div className="my-1 h-px bg-white/10" />
                       {isLocal ? (
-                        // Own feed - simulcast configuration
-                        <button
-                          onClick={() => {
-                            setShowSimulcastConfig(!showSimulcastConfig);
-                          }}
-                          className="w-full px-4 py-2 text-left text-white hover:bg-slate-700 transition-colors text-sm flex items-center gap-2"
-                        >
-                          <svg
-                            className="w-4 h-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
+                        <>
+                          <MenuItem
+                            icon={SlidersHorizontal}
+                            onClick={() => setQualityOpen((open) => !open)}
                           >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4"
-                            />
-                          </svg>
-                          Quality Settings
-                        </button>
+                            Quality settings
+                          </MenuItem>
+                          {qualityOpen && (
+                            <div className="px-3 pb-2 pt-1">
+                              <p className="mb-1.5 text-xs text-muted">
+                                Select the quality levels to publish.
+                              </p>
+                              <div className="space-y-1">
+                                {["h", "m", "l"].map((resolution) => (
+                                  <label
+                                    key={resolution}
+                                    className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-0.5 text-sm text-muted-strong hover:bg-white/5"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={tempResolutions.includes(resolution)}
+                                      onChange={() =>
+                                        setTempResolutions((current) =>
+                                          current.includes(resolution)
+                                            ? current.filter((value) => value !== resolution)
+                                            : [...current, resolution],
+                                        )
+                                      }
+                                      className="accent-accent"
+                                    />
+                                    {resolutionLabels[resolution]} quality
+                                  </label>
+                                ))}
+                              </div>
+                              <div className="mt-2 flex gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={handleSaveSimulcast}
+                                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-accent px-2 py-1.5 text-xs font-semibold text-canvas hover:bg-accent-strong"
+                                >
+                                  <Check className="h-3.5 w-3.5" />
+                                  Save
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={closeMenu}
+                                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-md bg-surface-hover px-2 py-1.5 text-xs font-semibold text-foreground hover:bg-white/10"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </>
                       ) : (
-                        // Other feed - subscription quality
-                        <div className="px-4 py-2">
-                          <div className="text-white text-sm mb-2 flex items-center gap-2">
-                            <svg
-                              className="w-4 h-4"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
-                              />
-                            </svg>
-                            Video Quality
-                          </div>
+                        <div className="px-3 py-1.5">
+                          <p className="mb-1.5 text-xs font-medium text-muted">Video quality</p>
                           {availableResolutions.length > 0 ? (
                             <div className="space-y-1">
                               {availableResolutions.map((resolution) => (
                                 <label
                                   key={resolution}
-                                  className="flex items-center space-x-2 cursor-pointer hover:bg-slate-700 rounded px-2 py-1"
+                                  className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-0.5 text-sm text-muted-strong hover:bg-white/5"
                                 >
                                   <input
                                     type="radio"
-                                    name="subscription-resolution"
+                                    name={`quality-${feedId}`}
                                     value={resolution}
                                     checked={tempSubscriptionResolution === resolution}
                                     onChange={() => handleSubscriptionChange(resolution)}
-                                    className="text-violet-500 focus:ring-violet-500"
+                                    className="accent-accent"
                                   />
-                                  <span className="text-sm text-slate-300">
-                                    {resolution === "h"
-                                      ? "High"
-                                      : resolution === "m"
-                                        ? "Medium"
-                                        : "Low"}
-                                  </span>
+                                  {resolutionLabels[resolution]} quality
                                 </label>
                               ))}
                             </div>
                           ) : (
-                            <div className="text-sm text-slate-500 italic">
+                            <p className="text-xs italic text-muted">
                               No quality options available
-                            </div>
+                            </p>
                           )}
                         </div>
                       )}
@@ -363,93 +411,24 @@ const VideoFeed = memo(
                   )}
                 </div>
               )}
-
-              {/* Simulcast Configuration Panel for Own Feed */}
-              {showSimulcastConfig && isLocal && (
-                <div className="absolute right-0 top-10 bg-slate-800 border border-slate-600 rounded-lg shadow-xl p-4 w-64 z-20">
-                  <div className="text-white text-sm mb-3 flex items-center gap-2">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4"
-                      />
-                    </svg>
-                    Quality Levels
-                  </div>
-
-                  <div className="mb-3">
-                    <div className="text-sm text-slate-400 mb-2">
-                      Select quality levels to stream:
-                    </div>
-                    <div className="space-y-1">
-                      {["h", "m", "l"].map((resolution) => (
-                        <label
-                          key={resolution}
-                          className="flex items-center space-x-2 cursor-pointer"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={tempResolutions.includes(resolution)}
-                            onChange={() => handleResolutionToggle(resolution)}
-                            className="text-violet-500 focus:ring-violet-500"
-                          />
-                          <span className="text-sm text-slate-300">
-                            {resolution === "h"
-                              ? "High Quality"
-                              : resolution === "m"
-                                ? "Medium Quality"
-                                : "Low Quality"}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                    <div className="text-xs text-slate-500 mt-2">
-                      Multiple quality streams are always enabled for better viewer experience.
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <button
-                      onClick={handleSaveSimulcastConfig}
-                      className="flex-1 bg-violet-600 hover:bg-violet-700 text-white text-sm py-2 px-3 rounded transition-colors"
-                    >
-                      Save
-                    </button>
-                    <button
-                      onClick={() => {
-                        setShowSimulcastConfig(false);
-                        // Reset temp values to actual state
-                        setTempResolutions(simulcastResolutions || []);
-                      }}
-                      className="flex-1 bg-slate-600 hover:bg-slate-700 text-white text-sm py-2 px-3 rounded transition-colors"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Click outside to close dropdown */}
-              {(dropdownOpen || showSimulcastConfig) && (
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => {
-                    setDropdownOpen(false);
-                    setShowSimulcastConfig(false);
-                  }}
-                />
-              )}
             </div>
-          </div>
-        )}
+          )}
+        </div>
+      )}
 
-        {/* Reactions for this feed */}
-        <FeedReactions feedId={feedId} />
-      </div>
-    );
-  },
-);
+      {(menuOpen || qualityOpen) && (
+        <button
+          type="button"
+          aria-label="Close menu"
+          className="fixed inset-0 z-20 cursor-default"
+          onClick={(event) => {
+            event.stopPropagation();
+            closeMenu();
+          }}
+        />
+      )}
+    </div>
+  );
+});
 
 export default VideoFeed;

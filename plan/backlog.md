@@ -6,11 +6,10 @@
 ## Codebase imporovements
 
 - [x] Create a shared package for rest API and websocket payload schemas. Consume them in the server and client
-- [ ] ...
 
 ## Development work
 
-- [ ] The client needs to be redesigned to match google meet like UI/UX standards
+- [x] The client needs to be redesigned to match google meet like UI/UX standards (landing + pre-join lobby, two-row call UI, expandable streams, icon control bar with tooltips, chat drawer)
 - [ ] Some call features such as screensots, talking ui indicators, etc need to be made fucntional. They are non-functioning now
 - [ ] When NAT traversal is blocked, TURN routing should be done automatically
 - [ ] At the end of the call, metrics should be shown of how the call went. This feature can be ignored until the webrtc test suite has been completed.

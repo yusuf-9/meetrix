@@ -9,3 +9,7 @@ export const generateUUID = () => {
     return v.toString(16);
   });
 };
+
+export const goHome = () => {
+  window.location.href = import.meta.env.BASE_URL || "/";
+};
