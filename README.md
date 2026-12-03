@@ -14,6 +14,13 @@ Meetrix is a self-hosted video conferencing system built around a **Selective Fo
 
 ![Meetrix meeting view with participant tiles and call controls](docs/call-grid.png)
 
+## Capabilities
+
+- **Meetings:** one-to-one calls and group conferences with real-time chat, screen sharing, and reactions.
+- **Host moderation:** control participant microphone and camera access or remove participants from a call.
+- **Network resilience:** Simulcast quality layers, STUN/TURN routing, ICE restarts.
+- **API and operations:** Swagger API documentation, Docker Compose deployment, and WebRTC connection statistics for troubleshooting.
+
 ## Architecture
 
 Participants publish media to Janus, which selectively forwards feeds to other participants. The Meetrix server coordinates room state, authentication, and signaling; media flows through the SFU rather than through the application server. coturn provides TURN relay connectivity when a direct media path is unavailable.
@@ -33,9 +40,12 @@ Participants publish media to Janus, which selectively forwards feeds to other p
 | Media routing            | Janus WebRTC Gateway (SFU), coturn (TURN)   |
 | Application              | Node.js 22, TypeScript, Express, WebSockets |
 | Data                     | PostgreSQL 15, Drizzle ORM                  |
+| Reconnection handling    | Redis                                       |
 | Web client               | React 19, Vite 7, Tailwind CSS 4, Zustand   |
 | Shared validation        | Zod                                         |
-| Workspace and deployment | pnpm, Docker Compose                        |
+| API documentation        | Swagger                                     |
+| Load testing             | Puppeteer                                   |
+| Workspace and deployment | pnpm, Docker Compose, AWS EC2               |
 
 ### Docker services
 
