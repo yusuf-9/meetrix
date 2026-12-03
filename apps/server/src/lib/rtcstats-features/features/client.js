@@ -133,7 +133,7 @@ function trackFeatures(clientTrace, kind) {
 
 export function extractClientFeatures(clientTrace) {
   // A trace will always have at least one event.
-  const create = clientTrace.find((traceEvent) => traceEvent.type === "create").value;
+  const create = clientTrace.find((traceEvent) => traceEvent.type === "create")?.value;
 
   return {
     ...create,

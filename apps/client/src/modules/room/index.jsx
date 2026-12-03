@@ -50,7 +50,7 @@ function Room({ roomParams }) {
   return (
     <>
       <Notifications />
-      {inLobby ? <PreJoin roomParams={roomParams} /> : <CallView />}
+      {inLobby ? <PreJoin /> : <CallView />}
     </>
   );
 }

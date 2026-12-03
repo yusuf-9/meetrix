@@ -53,7 +53,7 @@ async function getDummyVideoStream() {
   return stream;
 }
 
-export function PreJoin({ roomParams }) {
+export function PreJoin() {
   const {
     room,
     user,
@@ -75,7 +75,6 @@ export function PreJoin({ roomParams }) {
 
   const videoRef = useRef(null);
   const requestedRef = useRef(false);
-  const autoJoinedRef = useRef(false);
 
   const requestCameraAccess = useCallback(async () => {
     setIsRequesting(true);
@@ -158,13 +157,6 @@ export function PreJoin({ roomParams }) {
     user?.id,
     videoEnabled,
   ]);
-
-  useEffect(() => {
-    if (roomParams?.joinCallAutomatically && streamLoaded && !autoJoinedRef.current) {
-      autoJoinedRef.current = true;
-      handleJoin();
-    }
-  }, [handleJoin, roomParams?.joinCallAutomatically, streamLoaded]);
 
   const membersInCall = members.filter((member) => member.joinedCall);
   const joinError = conferenceState.joinRequestState.error;

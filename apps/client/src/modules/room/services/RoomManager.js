@@ -6,6 +6,12 @@ import {
 } from "@meetrix/shared";
 import useStore from "../../../store";
 import { wrapRTCStatsWithDefaultOptions } from "../../../lib/rtcstats-js/rtcstats.js";
+import {
+  playPositiveAlert,
+  playPositiveAlertSelf,
+  playNegativeAlert,
+  playMessageNotification,
+} from "../../../lib/sounds.js";
 
 class RoomManager {
   constructor() {
@@ -57,7 +63,7 @@ class RoomManager {
           console.log("✅ WebSocket connected successfully");
           this.webSocket = ws;
           const trace = wrapRTCStatsWithDefaultOptions();
-          trace.connect(ws);
+          // trace.connect(ws);
           resolve(ws);
         };
 
@@ -288,6 +294,11 @@ class RoomManager {
 
   handleMessageReceived(data) {
     console.log("📨 New message received:", data);
+
+    if (data.userId !== useStore.getState().user?.id) {
+      playMessageNotification();
+    }
+
     // Add message to store
     this.addMessageToStore(data);
   }
@@ -456,12 +467,17 @@ class RoomManager {
     console.log("📞 User joined call:", data);
     // data is { userId: string }
     this.updateMemberCallStatus(data.userId, true);
+
+    if (data.userId !== useStore.getState().user?.id) {
+      playPositiveAlert();
+    }
   }
 
   handleUserLeftCall(data) {
     console.log("📞 User left call:", data);
     // data is { userId: string }
     this.updateMemberCallStatus(data.userId, false);
+    // Negative alert is now played on USER_LEFT_CONFERENCE
   }
 
   handleMediaStreamToggled(data) {
@@ -539,6 +555,11 @@ class RoomManager {
 
     // Update user conference status
     this.updateMemberCallStatus(userId, false);
+
+    // Play negative alert for other users in the room (excluding the leaver)
+    if (userId !== useStore.getState().user?.id) {
+      playNegativeAlert();
+    }
 
     // Find and remove all feeds belonging to this user
     const userFeeds = store.remoteFeeds.filter((feed) => feed.userId === userId);
@@ -974,6 +995,10 @@ class RoomManager {
 
     const feedId = feed.id;
     const feedType = feed.feedType;
+
+    if (feedType === "camera") {
+      playPositiveAlertSelf();
+    }
 
     // Find the local feed that matches this response based on feedType from server
     let targetLocalFeed;

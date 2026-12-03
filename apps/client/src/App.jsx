@@ -27,7 +27,6 @@ function App() {
         roomId,
         userName: guestUsername,
         mode: "join",
-        joinCallAutomatically: true,
       });
       console.log("🔗 Auto-joining room from URL:", { roomId, username: guestUsername });
     }
