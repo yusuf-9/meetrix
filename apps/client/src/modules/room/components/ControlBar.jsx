@@ -7,6 +7,7 @@ import {
   Monitor,
   MonitorOff,
   PhoneOff,
+  Plus,
   Smile,
   Video,
   VideoOff,
@@ -41,6 +42,18 @@ export function ControlBar({
   onLeave,
 }) {
   const [reactionsOpen, setReactionsOpen] = useState(false);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customText, setCustomText] = useState("");
+
+  const handleCustomSubmit = (e) => {
+    e.preventDefault();
+    const value = customText.trim();
+    if (!value) return;
+    onReaction(value);
+    setCustomText("");
+    setCustomOpen(false);
+    setReactionsOpen(false);
+  };
 
   return (
     <div className="relative z-20 shrink-0 border-t border-white/5 bg-surface/95 px-2 py-2.5 backdrop-blur sm:px-4 sm:py-3">
@@ -136,7 +149,11 @@ export function ControlBar({
                 type="button"
                 aria-label="Close reactions"
                 className="fixed inset-0 z-40 cursor-default"
-                onClick={() => setReactionsOpen(false)}
+                onClick={() => {
+                  setReactionsOpen(false);
+                  setCustomOpen(false);
+                  setCustomText("");
+                }}
               />
             )}
 
@@ -153,7 +170,7 @@ export function ControlBar({
             </Tooltip>
 
             {reactionsOpen && (
-              <div className="absolute bottom-[calc(100%+12px)] left-1/2 z-50 flex -translate-x-1/2 gap-1 rounded-full border border-white/10 bg-surface-raised p-1.5 shadow-elevated animate-reaction-pop">
+              <div className="absolute bottom-[calc(100%+12px)] left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-surface-raised p-1.5 shadow-elevated animate-reaction-pop">
                 {reactions.map((emoji) => (
                   <button
                     key={emoji}
@@ -162,12 +179,43 @@ export function ControlBar({
                     onClick={() => {
                       onReaction(emoji);
                       setReactionsOpen(false);
+                      setCustomOpen(false);
+                      setCustomText("");
                     }}
                     className="flex h-10 w-10 items-center justify-center rounded-full text-xl transition-transform duration-150 hover:scale-110 hover:bg-white/10 active:scale-90"
                   >
                     {emoji}
                   </button>
                 ))}
+                <div className="mx-0.5 h-6 w-px bg-white/10" />
+                {customOpen ? (
+                  <form onSubmit={handleCustomSubmit} className="flex items-center gap-1 px-1">
+                    <input
+                      autoFocus
+                      type="text"
+                      value={customText}
+                      onChange={(e) => setCustomText(e.target.value)}
+                      maxLength={16}
+                      placeholder="Emoji or text"
+                      className="h-8 w-28 rounded-md border border-white/10 bg-surface px-2 text-sm text-foreground outline-none placeholder:text-muted focus:border-accent/50"
+                    />
+                    <button
+                      type="submit"
+                      className="flex h-8 items-center justify-center rounded-md bg-accent px-2 text-xs font-semibold text-canvas hover:bg-accent-strong"
+                    >
+                      Send
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label="Custom reaction"
+                    onClick={() => setCustomOpen(true)}
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-muted-strong transition-transform duration-150 hover:scale-110 hover:bg-white/10 hover:text-foreground active:scale-90"
+                  >
+                    <Plus className="h-5 w-5" />
+                  </button>
+                )}
               </div>
             )}
 
