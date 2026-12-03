@@ -29,12 +29,24 @@ class RoomManager {
     this.webSocket = null;
     this.pendingMessages = new Map(); // Track pending messages by temp ID
     this.simulcastMonitors = new Map(); // Track simulcast monitoring intervals
+    this.audioLevelMonitors = new Map(); // Track local and remote audio analysers by feed key
+    this.audioContext = null;
+    this.pauseAudioLevelSync = false;
+    this.audioFeedStoreUnsubscribe = useStore.subscribe((state, previousState) => {
+      if (
+        (!this.pauseAudioLevelSync && state.localFeeds !== previousState.localFeeds) ||
+        state.remoteFeeds !== previousState.remoteFeeds
+      ) {
+        this.syncAudioLevelMonitors(state.localFeeds, state.remoteFeeds);
+      }
+    });
     this.videoTransceiver = null; // Store reference to video transceiver for simulcast control
     this.simulcastDebugMode = false; // Enable/disable detailed simulcast logging
 
     this.forceRelayIce = window.location.search.includes("forceRelayIce");
     console.log("🔌 Relay ICE:", this.forceRelayIce);
     this.iceServers = null;
+    this.syncAudioLevelMonitors();
   }
 
   async initializePeerStats() {}
@@ -513,6 +525,207 @@ class RoomManager {
     this.updatePublisherMediaStatus(data);
   }
 
+  getAudioLevelMonitorKey(feed) {
+    return `${feed.isLocal ? "local" : "remote"}:${feed.feedId ?? feed.id}`;
+  }
+
+  updateFeedAudioLevel(feed, updates) {
+    const store = useStore.getState();
+    if (feed.isLocal) {
+      store.updateLocalFeed(feed.feedId ?? feed.id, updates);
+    } else if (feed.feedId) {
+      store.updateRemoteFeed(feed.feedId, updates);
+    }
+  }
+
+  syncAudioLevelMonitors(
+    localFeeds = useStore.getState().localFeeds,
+    remoteFeeds = useStore.getState().remoteFeeds,
+  ) {
+    if (this.pauseAudioLevelSync) return;
+
+    const store = useStore.getState();
+    const activeMonitorKeys = new Set();
+
+    [...localFeeds, ...remoteFeeds].forEach((feed) => {
+      if (feed.feedType === "screenshare") return;
+      const monitorKey = this.getAudioLevelMonitorKey(feed);
+      activeMonitorKeys.add(monitorKey);
+
+      if (feed.audioEnabled === false) {
+        if (this.audioLevelMonitors.has(monitorKey)) this.stopAudioLevelMonitor(monitorKey);
+        else if (feed.talking || feed.audioLevel) {
+          this.updateFeedAudioLevel(feed, { talking: false, audioLevel: 0 });
+        }
+        return;
+      }
+
+      const peerStream = feed.isLocal ? null : store.peers.get(`sub-${feed.feedId}`)?.remoteStream;
+      const monitorStream = this.audioLevelMonitors.get(monitorKey)?.stream;
+      const stream = feed.stream || peerStream || monitorStream;
+      if (stream) {
+        if (feed.stream !== stream) {
+          this.updateFeedAudioLevel(feed, { stream });
+        }
+        this.startAudioLevelMonitor(monitorKey, feed, stream);
+      } else if (this.audioLevelMonitors.has(monitorKey)) {
+        this.stopAudioLevelMonitor(monitorKey);
+      }
+    });
+
+    for (const monitorKey of this.audioLevelMonitors.keys()) {
+      if (!activeMonitorKeys.has(monitorKey)) this.stopAudioLevelMonitor(monitorKey);
+    }
+  }
+
+  startAudioLevelMonitor(monitorKey, feed, stream) {
+    const audioTracks = stream?.getAudioTracks?.() || [];
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!audioTracks.length || !AudioContextClass) {
+      this.stopAudioLevelMonitor(monitorKey);
+      return;
+    }
+
+    const existingMonitor = this.audioLevelMonitors.get(monitorKey);
+    if (existingMonitor?.stream === stream) {
+      existingMonitor.feed = feed;
+      return;
+    }
+    this.stopAudioLevelMonitor(monitorKey);
+
+    try {
+      this.audioContext ||= new AudioContextClass();
+      const context = this.audioContext;
+      const source = context.createMediaStreamSource(stream);
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.5;
+      const silentGain = context.createGain();
+      silentGain.gain.value = 0;
+      source.connect(analyser);
+      analyser.connect(silentGain);
+      silentGain.connect(context.destination);
+
+      const monitor = {
+        feed,
+        stream,
+        source,
+        analyser,
+        silentGain,
+        samples: new Float32Array(analyser.fftSize),
+        animationFrame: 0,
+        lastSampleAt: 0,
+        aboveThresholdSince: null,
+        belowThresholdSince: null,
+        talking: false,
+        audioLevel: 0,
+        lastStoreUpdateAt: 0,
+      };
+      this.audioLevelMonitors.set(monitorKey, monitor);
+      console.log(`🎚️ Started client audio analysis for feed ${monitorKey}`);
+
+      context.resume().catch((error) => {
+        console.warn("Could not resume audio analysis context:", error);
+      });
+
+      const sampleAudio = (timestamp) => {
+        if (this.audioLevelMonitors.get(monitorKey) !== monitor) return;
+
+        if (timestamp - monitor.lastSampleAt >= 50) {
+          monitor.lastSampleAt = timestamp;
+          const currentTracks = stream.getAudioTracks();
+          let audioLevel = 0;
+          if (
+            !currentTracks.length ||
+            currentTracks.every((track) => !track.enabled || track.readyState !== "live")
+          ) {
+            monitor.aboveThresholdSince = null;
+            monitor.belowThresholdSince = timestamp;
+          } else {
+            analyser.getFloatTimeDomainData(monitor.samples);
+            let sumSquares = 0;
+            for (const sample of monitor.samples) sumSquares += sample * sample;
+            const rms = Math.sqrt(sumSquares / monitor.samples.length);
+            const decibels = 20 * Math.log10(Math.max(rms, 0.00001));
+            audioLevel = Math.max(0, Math.min(1, (decibels + 60) / 40));
+            monitor.audioLevel = audioLevel;
+
+            if (decibels >= -45) {
+              monitor.belowThresholdSince = null;
+              monitor.aboveThresholdSince ??= timestamp;
+            } else if (decibels <= -52) {
+              monitor.aboveThresholdSince = null;
+              monitor.belowThresholdSince ??= timestamp;
+            } else {
+              monitor.aboveThresholdSince = null;
+              monitor.belowThresholdSince = null;
+            }
+          }
+
+          if (
+            !monitor.talking &&
+            monitor.aboveThresholdSince !== null &&
+            timestamp - monitor.aboveThresholdSince >= 120
+          ) {
+            monitor.talking = true;
+            monitor.lastStoreUpdateAt = timestamp;
+            this.updateFeedAudioLevel(monitor.feed, { talking: true, audioLevel });
+          } else if (
+            monitor.talking &&
+            monitor.belowThresholdSince !== null &&
+            timestamp - monitor.belowThresholdSince >= 300
+          ) {
+            monitor.talking = false;
+            this.updateFeedAudioLevel(monitor.feed, { talking: false, audioLevel: 0 });
+            monitor.audioLevel = 0;
+          }
+
+          if (monitor.talking && timestamp - monitor.lastStoreUpdateAt >= 100) {
+            monitor.lastStoreUpdateAt = timestamp;
+            this.updateFeedAudioLevel(monitor.feed, { audioLevel });
+          }
+        }
+
+        monitor.animationFrame = requestAnimationFrame(sampleAudio);
+      };
+
+      monitor.animationFrame = requestAnimationFrame(sampleAudio);
+    } catch (error) {
+      console.warn(`Could not start audio analysis for feed ${monitorKey}:`, error);
+    }
+  }
+
+  stopAudioLevelMonitor(monitorKey) {
+    const monitor = this.audioLevelMonitors.get(monitorKey);
+    if (!monitor) return;
+
+    cancelAnimationFrame(monitor.animationFrame);
+    monitor.source.disconnect();
+    monitor.analyser.disconnect();
+    monitor.silentGain.disconnect();
+    this.audioLevelMonitors.delete(monitorKey);
+    console.log(`🎚️ Stopped client audio analysis for feed ${monitorKey}`);
+    this.updateFeedAudioLevel(monitor.feed, { talking: false, audioLevel: 0 });
+  }
+
+  stopAllAudioLevelMonitors() {
+    this.pauseAudioLevelSync = true;
+    try {
+      for (const monitorKey of this.audioLevelMonitors.keys()) {
+        this.stopAudioLevelMonitor(monitorKey);
+      }
+
+      if (this.audioContext && this.audioContext.state !== "closed") {
+        this.audioContext.close().catch((error) => {
+          console.warn("Could not close audio analysis context:", error);
+        });
+      }
+      this.audioContext = null;
+    } finally {
+      this.pauseAudioLevelSync = false;
+    }
+  }
+
   handleFeedUnpublished(data) {
     console.log("📺 Feed unpublished:", data);
     const feedId = data.feedId;
@@ -547,6 +760,7 @@ class RoomManager {
 
     // Clean up simulcast monitoring
     this.cleanupSimulcastMonitoring();
+    this.stopAllAudioLevelMonitors();
 
     // Clean up all peer connections
     store.peers.forEach((peerData) => {
@@ -921,6 +1135,7 @@ class RoomManager {
         feedType: publisher.feedType,
         audioEnabled: publisher.audio,
         videoEnabled: publisher.video,
+        talking: false,
         audioMutedByHost: publisher.audioMutedByHost ?? false,
         videoMutedByHost: publisher.videoMutedByHost ?? false,
         handRaised: publisher.handRaised,
@@ -956,6 +1171,7 @@ class RoomManager {
       feedType: publisherData.feedType || "camera",
       audioEnabled: publisherData.audio !== false, // Use audio property, default to true
       videoEnabled: publisherData.video !== false, // Use video property, default to true
+      talking: false,
       audioMutedByHost: publisherData.audioMutedByHost ?? false,
       videoMutedByHost: publisherData.videoMutedByHost ?? false,
       handRaised: publisherData.handRaised || false,
@@ -997,7 +1213,7 @@ class RoomManager {
       store.updateLocalFeed(feedId, updates);
       console.log("🔄 Updated local feed media status:", { feedId, ...updates });
     } else {
-      store.updateRemoteFeed(feedId, updates);
+      store.updateRemoteFeed(feedId, { ...updates, ...(!audio ? { talking: false } : {}) });
       console.log("🔄 Updated remote feed media status:", { feedId, ...updates });
     }
   }
@@ -1669,7 +1885,14 @@ class RoomManager {
     // Handle incoming stream - THIS IS CRITICAL!
     peerConnection.ontrack = (event) => {
       console.log("📺 Received remote stream for feedId:", feedId);
-      const [remoteStream] = event.streams;
+      peerData.remoteStream ||= new MediaStream();
+      const remoteStream = peerData.remoteStream;
+      const incomingTracks = event.streams?.[0]?.getTracks?.() || [event.track];
+      incomingTracks.forEach((track) => {
+        if (!remoteStream.getTracks().some((existingTrack) => existingTrack.id === track.id)) {
+          remoteStream.addTrack(track);
+        }
+      });
 
       if (remoteStream) {
         // Update remote feed with the stream
@@ -2020,6 +2243,10 @@ class RoomManager {
         this.webSocket.close();
         this.webSocket = null;
       }
+
+      this.stopAllAudioLevelMonitors();
+      this.audioFeedStoreUnsubscribe?.();
+      this.audioFeedStoreUnsubscribe = null;
 
       // Clean up transceiver references
       this.videoTransceiver = null;

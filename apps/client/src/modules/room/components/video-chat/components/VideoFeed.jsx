@@ -74,6 +74,8 @@ const VideoFeed = memo(function VideoFeed({
     audioMutedByHost = false,
     videoMutedByHost = false,
     handRaised,
+    talking = false,
+    audioLevel = 0,
     isLocal,
     simulcastResolutions = [],
   } = feed;
@@ -156,10 +158,18 @@ const VideoFeed = memo(function VideoFeed({
       className={cn(
         "group relative min-h-0 bg-[#101214]",
         variant === "thumb"
-          ? "aspect-video w-36 shrink-0 cursor-pointer rounded-lg border border-white/10 transition-colors hover:border-accent/60 md:w-full"
-          : "h-full w-full rounded-xl border border-white/10 shadow-tile transition-colors hover:border-white/25",
+          ? "aspect-video w-36 shrink-0 cursor-pointer rounded-lg border border-white/10 transition-[border-color,box-shadow] duration-200 ease-out hover:border-accent/60 md:w-full"
+          : "h-full w-full rounded-xl border border-white/10 shadow-tile transition-[border-color,box-shadow] duration-200 ease-out hover:border-white/25",
         isExpanded && "rounded-2xl border-white/15",
+        talking && audioEnabled && showVideo && "border-accent",
       )}
+      style={
+        talking && audioEnabled && showVideo
+          ? {
+              boxShadow: `0 0 0 ${1 + audioLevel * 3}px color-mix(in srgb, var(--color-accent) ${35 + audioLevel * 45}%, transparent), 0 0 ${8 + audioLevel * 20}px color-mix(in srgb, var(--color-accent) ${20 + audioLevel * 30}%, transparent)`,
+            }
+          : undefined
+      }
     >
       <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
         <video
@@ -179,7 +189,24 @@ const VideoFeed = memo(function VideoFeed({
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.05),transparent_65%)]">
             {stream ? (
               <>
-                <Avatar name={userName} size={variant === "thumb" ? "md" : "xl"} />
+                <span className="relative inline-flex items-center justify-center">
+                  <span
+                    aria-hidden="true"
+                    className="absolute rounded-full border-2 border-accent transition-[transform,opacity] duration-200 ease-out"
+                    style={{
+                      inset: "-6px",
+                      opacity: talking && audioEnabled ? 0.55 + audioLevel * 0.45 : 0,
+                      transform: `scale(${talking && audioEnabled ? 1 + audioLevel * 0.5 : 0.8})`,
+                      boxShadow:
+                        "0 0 12px color-mix(in srgb, var(--color-accent) 55%, transparent)",
+                    }}
+                  />
+                  <Avatar
+                    name={userName}
+                    size={variant === "thumb" ? "md" : "xl"}
+                    className="relative z-10"
+                  />
+                </span>
                 <p
                   className={cn(
                     "max-w-[85%] truncate font-medium text-muted",
