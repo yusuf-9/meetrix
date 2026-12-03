@@ -1,5 +1,5 @@
 # Dev infra runs on the host network so Janus RTP/WebSocket ports are
-# reachable on the machine without publishing a huge UDP range.
+# reachable on the machine without individual port mappings.
 # `ports:` is not used: with host networking the process binds the host directly.
 services:
   postgres:
