@@ -13,7 +13,7 @@
 - [ ] New features to add and bug fixes -
   - [x] Breakdown the "feed moderation" feature into two distinct features - (a) Moderate video feed, and (b) Moderate audio
   - [x] Add a "Kick user" moderation option for hosts
-  - [ ] Allow users to screenshot individual user feeds. Sceenshotting will be a inplemented on the client side
+  - [x] Allow users to screenshot individual user feeds. Sceenshotting will be a inplemented on the client side
   - [ ] Allow calls to be recorded. The setting can be enabled only by the host, and recording will be handled on the backend side
   - [ ] Improve the UI of users "raising hand" and creating "reactions"
   - [ ] Don't play message notification sounds when user is not in call.

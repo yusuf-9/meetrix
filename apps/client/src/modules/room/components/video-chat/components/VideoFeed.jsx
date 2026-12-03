@@ -125,6 +125,17 @@ const VideoFeed = memo(function VideoFeed({
     closeMenu();
   };
 
+  const handleTakeScreenshot = () => {
+    closeMenu();
+    if (!onTakeScreenshot) return;
+    onTakeScreenshot({
+      feed,
+      userName,
+      videoElement: videoRef.current,
+      mirrored: mirror,
+    });
+  };
+
   const handleTileClick = () => {
     if (isThumb && onExpand) onExpand();
   };
@@ -299,14 +310,8 @@ const VideoFeed = memo(function VideoFeed({
 
               {menuOpen && (
                 <div className="absolute right-0 top-[calc(100%+6px)] z-30 w-60 animate-fade-in overflow-hidden rounded-xl border border-white/10 bg-surface-raised py-1 shadow-elevated">
-                  {onTakeScreenshot && (
-                    <MenuItem
-                      icon={Camera}
-                      onClick={() => {
-                        onTakeScreenshot(feedId, userId);
-                        closeMenu();
-                      }}
-                    >
+                  {onTakeScreenshot && showVideo && (
+                    <MenuItem icon={Camera} onClick={handleTakeScreenshot}>
                       Take screenshot
                     </MenuItem>
                   )}

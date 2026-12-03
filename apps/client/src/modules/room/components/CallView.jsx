@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EVENTS } from "@meetrix/shared";
 import useStore from "../../../store";
+import { captureFeedScreenshot } from "../utils";
 import { ChatDrawer } from "./ChatDrawer";
 import { ControlBar } from "./ControlBar";
 import { VideoGrid } from "./video-chat/components/VideoGrid";
@@ -192,24 +193,38 @@ export function CallView() {
     return member ? member.name : `User ${userId}`;
   };
 
-  const handleTakeScreenshot = async (feedId, userId) => {
-    if (!roomManager) return;
+  const handleTakeScreenshot = async ({ feed, userName, videoElement, mirrored }) => {
+    const targetName = feed?.isLocal
+      ? feed.feedType === "screenshare"
+        ? "your screen"
+        : user?.name || "your feed"
+      : userName;
 
     try {
-      await roomManager.sendScreenshotNotification({
-        feedId,
-        userId,
-        timestamp: Date.now(),
-      });
+      await captureFeedScreenshot(videoElement, { userName: targetName, mirrored });
 
       addNotification({
         type: "screenshot",
-        title: "Screenshot captured",
-        message: `Screenshot of ${getMemberName(userId)} has been taken`,
+        title: "Screenshot saved",
+        message: `Saved a screenshot of ${targetName}.`,
         timestamp: Date.now(),
       });
+
+      if (roomManager) {
+        try {
+          await roomManager.sendScreenshotNotification();
+        } catch (error) {
+          console.warn("Failed to send screenshot notification:", error);
+        }
+      }
     } catch (error) {
-      console.error("Failed to send screenshot notification:", error);
+      console.error("Failed to capture screenshot:", error);
+      addNotification({
+        type: "warning",
+        title: "Screenshot failed",
+        message: error?.message || "We couldn't capture this feed.",
+        timestamp: Date.now(),
+      });
     }
   };
 
