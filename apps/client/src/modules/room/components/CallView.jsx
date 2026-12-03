@@ -37,6 +37,10 @@ export function CallView() {
   const canToggleMedia = Boolean(primaryLocalFeed?.feedId);
 
   const allFeeds = useMemo(() => [...localFeeds, ...remoteFeeds], [localFeeds, remoteFeeds]);
+  const raisedHandCount = useMemo(
+    () => allFeeds.filter((feed) => feed.handRaised).length,
+    [allFeeds],
+  );
 
   useEffect(() => {
     if (chatOpen) {
@@ -331,6 +335,7 @@ export function CallView() {
         isVideoEnabled={isVideoEnabled}
         isScreenSharing={isScreenSharing}
         isHandRaised={isHandRaised}
+        raisedHandCount={raisedHandCount}
         isAudioModerated={isAudioModerated}
         isVideoModerated={isVideoModerated}
         canToggleMedia={canToggleMedia}

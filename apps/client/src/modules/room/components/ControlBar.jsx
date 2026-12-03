@@ -16,6 +16,7 @@ import { Tooltip } from "../../../components/ui/Tooltip";
 import { cn } from "../../../lib/cn";
 import { MemberStatus } from "./MemberStatus";
 import { RoomInfo } from "./RoomInfo";
+import ReactionFloater from "./ReactionFloater";
 
 const reactions = ["👍", "❤️", "😂", "🎉", "👏", "😮"];
 
@@ -24,6 +25,7 @@ export function ControlBar({
   isVideoEnabled,
   isScreenSharing,
   isHandRaised,
+  raisedHandCount = 0,
   isAudioModerated = false,
   isVideoModerated = false,
   canToggleMedia,
@@ -103,18 +105,30 @@ export function ControlBar({
             </IconButton>
           </Tooltip>
 
-          <Tooltip label={isHandRaised ? "Lower hand" : "Raise hand"}>
-            <IconButton
-              size="bar"
-              tone={isHandRaised ? "warning" : "default"}
-              label={isHandRaised ? "Lower hand" : "Raise hand"}
-              aria-pressed={isHandRaised}
-              disabled={!canRaiseHand}
-              onClick={onToggleHand}
-            >
-              <Hand />
-            </IconButton>
-          </Tooltip>
+          <div className="relative">
+            <Tooltip label={isHandRaised ? "Lower hand" : "Raise hand"}>
+              <IconButton
+                size="bar"
+                tone={isHandRaised ? "warning" : "default"}
+                label={isHandRaised ? "Lower hand" : "Raise hand"}
+                aria-pressed={isHandRaised}
+                disabled={!canRaiseHand}
+                onClick={onToggleHand}
+              >
+                <Hand className={isHandRaised ? "animate-hand-raised" : undefined} />
+              </IconButton>
+            </Tooltip>
+            {raisedHandCount > 0 && (
+              <span
+                className={cn(
+                  "pointer-events-none absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-warning-strong px-1 text-[10px] font-bold text-[#201a00] ring-2 ring-surface",
+                  isHandRaised && "animate-reaction-pop",
+                )}
+              >
+                {raisedHandCount > 9 ? "9+" : raisedHandCount}
+              </span>
+            )}
+          </div>
 
           <div className="relative">
             {reactionsOpen && (
@@ -139,7 +153,7 @@ export function ControlBar({
             </Tooltip>
 
             {reactionsOpen && (
-              <div className="absolute bottom-[calc(100%+12px)] left-1/2 z-50 flex -translate-x-1/2 gap-1 rounded-full border border-white/10 bg-surface-raised p-1.5 shadow-elevated">
+              <div className="absolute bottom-[calc(100%+12px)] left-1/2 z-50 flex -translate-x-1/2 gap-1 rounded-full border border-white/10 bg-surface-raised p-1.5 shadow-elevated animate-reaction-pop">
                 {reactions.map((emoji) => (
                   <button
                     key={emoji}
@@ -149,13 +163,15 @@ export function ControlBar({
                       onReaction(emoji);
                       setReactionsOpen(false);
                     }}
-                    className="flex h-10 w-10 items-center justify-center rounded-full text-xl transition-colors hover:bg-white/10"
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-xl transition-transform duration-150 hover:scale-110 hover:bg-white/10 active:scale-90"
                   >
                     {emoji}
                   </button>
                 ))}
               </div>
             )}
+
+            <ReactionFloater />
           </div>
 
           <div className="relative">

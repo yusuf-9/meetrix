@@ -15,7 +15,6 @@ import {
   VideoOff,
   X,
 } from "lucide-react";
-import FeedReactions from "./FeedReactions";
 import { Avatar } from "../../../../../components/ui/Avatar";
 import { IconButton } from "../../../../../components/ui/IconButton";
 import { Tooltip } from "../../../../../components/ui/Tooltip";
@@ -231,12 +230,12 @@ const VideoFeed = memo(function VideoFeed({
             {handRaised && (
               <span
                 className={cn(
-                  "inline-flex items-center justify-center rounded-full bg-warning-strong text-[#201a00]",
+                  "inline-flex items-center justify-center rounded-full bg-warning-strong text-[#201a00] border-2 border-white",
                   isThumb ? "h-5 w-5" : "h-6 w-6",
                 )}
                 title="Hand raised"
               >
-                <Hand className={isThumb ? "h-3 w-3" : "h-3.5 w-3.5"} />
+                <Hand className={cn(isThumb ? "h-4 w-4" : "h-5 w-5", "animate-hand-raised")} />
               </span>
             )}
             {!audioEnabled && (
@@ -263,8 +262,6 @@ const VideoFeed = memo(function VideoFeed({
             )}
           </div>
         </div>
-
-        <FeedReactions feedId={feedId || feed.id} />
       </div>
 
       {!isThumb && onExpand && (

@@ -107,21 +107,109 @@
   }
 }
 
-@keyframes reaction-float {
+@keyframes reaction-rise {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 calc(var(--reaction-rise, 280px) * -1);
+    opacity: 0;
+  }
+}
+
+@keyframes reaction-sway {
+  0% {
+    transform: translateX(0);
+    animation-timing-function: ease-in-out;
+  }
+  25% {
+    transform: translateX(var(--reaction-sway, 28px));
+    animation-timing-function: ease-in-out;
+  }
+  55% {
+    transform: translateX(calc(var(--reaction-sway, 28px) * -0.8));
+    animation-timing-function: ease-in-out;
+  }
+  80% {
+    transform: translateX(calc(var(--reaction-sway, 28px) * 0.4));
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes reaction-pop-in {
+  0% {
+    scale: 0.3;
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  10% {
+    scale: 1.2;
+    animation-timing-function: ease-out;
+  }
+  18% {
+    scale: 1;
+    animation-timing-function: ease-out;
+  }
+  100% {
+    scale: 1.15;
+  }
+}
+
+@keyframes reaction-tilt {
+  0% {
+    rotate: calc(var(--reaction-rot, 12deg) * -1);
+  }
+  50% {
+    rotate: var(--reaction-rot, 12deg);
+  }
+  100% {
+    rotate: calc(var(--reaction-rot, 12deg) * -0.4);
+  }
+}
+
+@keyframes reaction-rise-reduced {
   0% {
     opacity: 0;
-    transform: translateY(0) scale(0.6);
   }
-  15% {
+  20% {
     opacity: 1;
-    transform: translateY(-8px) scale(1.15);
-  }
-  35% {
-    transform: translateY(-24px) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translateY(-96px) scale(0.9);
+  }
+}
+
+@keyframes hand-raised {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes reaction-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
@@ -152,7 +240,26 @@
   }
 
   .animate-reaction-float {
-    animation: reaction-float 2.8s ease-out forwards;
+    animation:
+      reaction-rise var(--reaction-duration, 2.6s) cubic-bezier(0.22, 0.61, 0.36, 1) forwards,
+      reaction-sway var(--reaction-duration, 2.6s) linear forwards,
+      reaction-pop-in var(--reaction-duration, 2.6s) linear forwards,
+      reaction-tilt var(--reaction-duration, 2.6s) ease-in-out forwards;
+    will-change: translate, transform, scale, rotate, opacity;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-reaction-float {
+      animation: reaction-rise-reduced 1.2s ease-out forwards;
+    }
+  }
+
+  .animate-hand-raised {
+    animation: hand-raised 1.4s ease-in-out infinite;
+  }
+
+  .animate-reaction-pop {
+    animation: reaction-pop 220ms ease-out;
   }
 
   .animate-drawer-in {

@@ -1,7 +1,13 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import useStore from "../../../../../store";
 
 function FeedReaction({ reaction, onRemove }) {
+  const [rxOffset, setRxOffset] = useState(0);
+
+  useEffect(() => {
+    setRxOffset(Math.random() * 60 + 20);
+  }, []);
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
       onRemove(reaction.id);
@@ -11,7 +17,10 @@ function FeedReaction({ reaction, onRemove }) {
   }, [reaction.id, onRemove]);
 
   return (
-    <div className="pointer-events-none absolute bottom-16 left-1/2 z-20 -translate-x-1/2 animate-reaction-float text-4xl">
+    <div
+      className="pointer-events-none absolute bottom-16 z-20 animate-reaction-float animate-reaction-pop text-4xl md:text-5xl"
+      style={{ left: `calc(${rxOffset}% - 0.5em)` }}
+    >
       {reaction.emoji}
     </div>
   );
