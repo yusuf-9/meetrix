@@ -9,17 +9,18 @@ services:
         VITE_WS_URL: ${VITE_WS_URL:-}
     container_name: meetrix-server
     restart: unless-stopped
+    network_mode: host
     env_file:
       - path: apps/server/.env.production
         required: false
     environment:
-      POSTGRES_HOST: postgres
+      SERVER_PORT: ${SERVER_PORT:-3000}
+      POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: 5432
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      SFU_WS_URI: ws://janus-gateway:8188
-      TURN_SERVER_URL: coturn
+      SFU_WS_URI: ws://127.0.0.1:8188
     depends_on:
       postgres:
         condition: service_healthy
@@ -27,23 +28,19 @@ services:
         condition: service_started
       coturn:
         condition: service_started
-    ports:
-      - "${SERVER_PORT:-3000}:3000"
-    networks:
-      - app-network
 
   postgres:
     image: postgres:15-alpine
     container_name: meetrix-postgres
     restart: unless-stopped
+    network_mode: host
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1"]
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    networks:
-      - app-network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
       interval: 5s
@@ -54,37 +51,24 @@ services:
     image: canyan/janus-gateway:latest
     container_name: meetrix-janus
     restart: unless-stopped
+    network_mode: host
     # libwebsockets sizes its fd table from RLIMIT_NOFILE; Docker's default
     # can prevent context creation.
     ulimits:
       nofile:
         soft: 65536
         hard: 65536
-    ports:
-      - "8088:8088"
-      - "8188:8188"
-      - "10000-60000:10000-60000/udp"
     volumes:
       - ./infrastructure/janus/janus.jcfg:/usr/local/etc/janus/janus.jcfg:ro
       - ./infrastructure/janus/janus.transport.websockets.jcfg:/usr/local/etc/janus/janus.transport.websockets.jcfg:ro
-    networks:
-      - app-network
 
   coturn:
     image: coturn/coturn:latest
     container_name: meetrix-coturn
     restart: unless-stopped
-    ports:
-      - "3478:3478"
-      - "3478:3478/udp"
+    network_mode: host
     volumes:
       - ./infrastructure/coturn/turnserver.dev.conf:/etc/coturn/turnserver.conf:ro
-    networks:
-      - app-network
 
 volumes:
   postgres_data:
-
-networks:
-  app-network:
-    driver: bridge
