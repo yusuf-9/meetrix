@@ -17,7 +17,8 @@ export const EVENTS = {
   SEND_REACTION: "send-reaction",
   RAISE_HAND: "raise-hand",
   LOWER_HAND: "lower-hand",
-  MODERATE_FEED: "moderate-feed",
+  MODERATE_USER_MEDIA: "moderate-user-media",
+  KICK_USER: "kick-user",
   CONFIGURE_FEED: "configure-feed",
   CONFIGURE_FEED_SUBSCRIPTION: "configure-feed-subscription",
   RTC_STATS: "rtc-stats",
@@ -41,8 +42,8 @@ export const EVENTS = {
   REACTION_SENT: "reaction-sent",
   HAND_RAISED: "hand-raised",
   HAND_LOWERED: "hand-lowered",
-  FEED_MODERATED: "feed-moderated",
-  MODERATION_SUCCESS: "moderation-success",
+  KICKED_FROM_CALL: "kicked-from-call",
+  USER_MEDIA_MODERATED: "user-media-moderated",
   FEED_CONFIGURED: "feed-configured",
   FEED_SUBSCRIPTION_CONFIGURED: "feed-subscription-configured",
 
@@ -61,7 +62,8 @@ export const EVENTS = {
   REACTION_RECEIVED: "reaction-received",
   HAND_RAISED_BY_USER: "hand-raised-by-user",
   HAND_LOWERED_BY_USER: "hand-lowered-by-user",
-  FEED_MODERATED_BY_HOST: "feed-moderated-by-host",
+  USER_KICKED_FROM_CALL: "user-kicked-from-call",
+  USER_MEDIA_MODERATED_BY_HOST: "user-media-moderated-by-host",
   PUBLISHER_CONFIGURED_FEED: "publisher-configured-feed",
 } as const;
 

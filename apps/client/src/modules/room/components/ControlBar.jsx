@@ -24,6 +24,8 @@ export function ControlBar({
   isVideoEnabled,
   isScreenSharing,
   isHandRaised,
+  isAudioModerated = false,
+  isVideoModerated = false,
   canToggleMedia,
   canRaiseHand,
   chatOpen,
@@ -47,26 +49,42 @@ export function ControlBar({
         </div>
 
         <div className="order-1 flex items-center justify-center gap-1 sm:gap-2.5 lg:order-none">
-          <Tooltip label={isAudioEnabled ? "Mute microphone" : "Unmute microphone"}>
+          <Tooltip
+            label={
+              isAudioModerated
+                ? "Microphone disabled by host"
+                : isAudioEnabled
+                  ? "Mute microphone"
+                  : "Unmute microphone"
+            }
+          >
             <IconButton
               size="bar"
               tone={isAudioEnabled ? "default" : "muted"}
               label={isAudioEnabled ? "Mute microphone" : "Unmute microphone"}
               aria-pressed={!isAudioEnabled}
-              disabled={!canToggleMedia}
+              disabled={!canToggleMedia || isAudioModerated}
               onClick={onToggleAudio}
             >
               {isAudioEnabled ? <Mic /> : <MicOff />}
             </IconButton>
           </Tooltip>
 
-          <Tooltip label={isVideoEnabled ? "Turn camera off" : "Turn camera on"}>
+          <Tooltip
+            label={
+              isVideoModerated
+                ? "Camera disabled by host"
+                : isVideoEnabled
+                  ? "Turn camera off"
+                  : "Turn camera on"
+            }
+          >
             <IconButton
               size="bar"
               tone={isVideoEnabled ? "default" : "muted"}
               label={isVideoEnabled ? "Turn camera off" : "Turn camera on"}
               aria-pressed={!isVideoEnabled}
-              disabled={!canToggleMedia}
+              disabled={!canToggleMedia || isVideoModerated}
               onClick={onToggleVideo}
             >
               {isVideoEnabled ? <Video /> : <VideoOff />}

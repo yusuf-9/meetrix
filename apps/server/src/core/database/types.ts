@@ -62,6 +62,8 @@ export interface StandardizedPublisher {
   handRaised: boolean;
   simulcastEnabled: boolean;
   simulcastResolutions: SimulcastResolutions | null;
+  audioMutedByHost?: boolean;
+  videoMutedByHost?: boolean;
 }
 
 // Common response types

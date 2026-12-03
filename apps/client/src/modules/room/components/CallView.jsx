@@ -31,6 +31,8 @@ export function CallView() {
   const isVideoEnabled = primaryLocalFeed?.videoEnabled ?? true;
   const isScreenSharing = Boolean(screenFeed);
   const isHandRaised = Boolean(primaryLocalFeed?.handRaised);
+  const isAudioModerated = Boolean(primaryLocalFeed?.audioMutedByHost);
+  const isVideoModerated = Boolean(primaryLocalFeed?.videoMutedByHost);
   const canToggleMedia = Boolean(primaryLocalFeed?.feedId);
 
   const allFeeds = useMemo(() => [...localFeeds, ...remoteFeeds], [localFeeds, remoteFeeds]);
@@ -55,6 +57,7 @@ export function CallView() {
 
   const handleAudioToggle = () => {
     if (!primaryLocalFeed?.feedId || !roomManager) return;
+    if (isAudioModerated) return;
 
     const nextAudioState = !isAudioEnabled;
     roomManager.sendMessage(EVENTS.TOGGLE_MEDIA_STREAM, {
@@ -67,6 +70,7 @@ export function CallView() {
 
   const handleVideoToggle = () => {
     if (!primaryLocalFeed?.feedId || !roomManager) return;
+    if (isVideoModerated) return;
 
     const nextVideoState = !isVideoEnabled;
     roomManager.sendMessage(EVENTS.TOGGLE_MEDIA_STREAM, {
@@ -209,23 +213,34 @@ export function CallView() {
     }
   };
 
-  const handleModerateFeed = async (feedId, userId) => {
+  const handleModerateUserMedia = async (userId, mediaType, muted) => {
     if (!roomManager || !isHost) return;
 
     try {
-      await roomManager.moderateFeed(feedId);
-      addNotification({
-        type: "moderation",
-        title: "Feed moderated",
-        message: `${getMemberName(userId)}'s feed has been moderated`,
-        timestamp: Date.now(),
-      });
+      await roomManager.moderateUserMedia(userId, mediaType, muted);
     } catch (error) {
-      console.error("Failed to moderate feed:", error);
+      console.error("Failed to moderate user media:", error);
+      const label = mediaType === "audio" ? "microphone" : "camera";
       addNotification({
         type: "warning",
         title: "Moderation failed",
-        message: `Failed to moderate ${getMemberName(userId)}'s feed`,
+        message: `Failed to update ${getMemberName(userId)}'s ${label}`,
+        timestamp: Date.now(),
+      });
+    }
+  };
+
+  const handleKickUser = async (userId) => {
+    if (!roomManager || !isHost) return;
+
+    try {
+      await roomManager.kickUser(userId);
+    } catch (error) {
+      console.error("Failed to kick user:", error);
+      addNotification({
+        type: "warning",
+        title: "Kick failed",
+        message: `Failed to remove ${getMemberName(userId)} from the call`,
         timestamp: Date.now(),
       });
     }
@@ -286,7 +301,8 @@ export function CallView() {
             members={members}
             isHost={isHost}
             onTakeScreenshot={handleTakeScreenshot}
-            onModerateFeed={handleModerateFeed}
+            onModerateUserMedia={handleModerateUserMedia}
+            onKickUser={handleKickUser}
             onConfigureFeed={handleConfigureFeed}
             onConfigureFeedSubscription={handleConfigureFeedSubscription}
           />
@@ -300,6 +316,8 @@ export function CallView() {
         isVideoEnabled={isVideoEnabled}
         isScreenSharing={isScreenSharing}
         isHandRaised={isHandRaised}
+        isAudioModerated={isAudioModerated}
+        isVideoModerated={isVideoModerated}
         canToggleMedia={canToggleMedia}
         canRaiseHand={canToggleMedia}
         chatOpen={chatOpen}

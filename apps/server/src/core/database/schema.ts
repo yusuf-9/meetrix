@@ -57,6 +57,9 @@ export const users = pgTable("users", {
   name: varchar("name", { length: 255 }).notNull(),
   connected: boolean("connected").default(false).notNull(),
   joinedCall: boolean("joined_call").default(false).notNull(),
+  audioMutedByHost: boolean("audio_muted_by_host").default(false).notNull(),
+  videoMutedByHost: boolean("video_muted_by_host").default(false).notNull(),
+  kickedFromCall: boolean("kicked_from_call").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()

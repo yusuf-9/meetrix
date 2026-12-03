@@ -612,6 +612,19 @@ export default class RoomRouter {
         throw new CustomError(404, "Room not found");
       }
 
+      const kickedUser = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.roomId, roomId), eq(users.name, name), eq(users.kickedFromCall, true)))
+        .limit(1);
+
+      if (kickedUser.length > 0) {
+        throw new CustomError(
+          403,
+          "You were removed from this room by the host and cannot rejoin.",
+        );
+      }
+
       // Check room type and user limits
       if (room[0].type === "one_to_one") {
         const userCount = await this.dbService.roomRepository.getUserCountInRoom(roomId);

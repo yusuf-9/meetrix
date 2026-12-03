@@ -5,11 +5,13 @@ import {
   Hand,
   Loader2,
   Maximize2,
+  Mic,
   MicOff,
   Minimize2,
   MoreVertical,
-  ShieldAlert,
   SlidersHorizontal,
+  UserX,
+  Video,
   VideoOff,
   X,
 } from "lucide-react";
@@ -50,7 +52,8 @@ const VideoFeed = memo(function VideoFeed({
   compact = false,
   onExpand = null,
   onTakeScreenshot = null,
-  onModerateFeed = null,
+  onModerateUserMedia = null,
+  onKickUser = null,
   onConfigureFeed = null,
   onConfigureFeedSubscription = null,
 }) {
@@ -69,6 +72,8 @@ const VideoFeed = memo(function VideoFeed({
     stream,
     audioEnabled,
     videoEnabled,
+    audioMutedByHost = false,
+    videoMutedByHost = false,
     handRaised,
     isLocal,
     simulcastResolutions = [],
@@ -229,7 +234,7 @@ const VideoFeed = memo(function VideoFeed({
                   "inline-flex items-center justify-center rounded-full bg-danger-strong text-white",
                   isThumb ? "h-5 w-5" : "h-6 w-6",
                 )}
-                title="Microphone off"
+                title={audioMutedByHost ? "Microphone muted by host" : "Microphone off"}
               >
                 <MicOff className={isThumb ? "h-3 w-3" : "h-3.5 w-3.5"} />
               </span>
@@ -240,7 +245,7 @@ const VideoFeed = memo(function VideoFeed({
                   "inline-flex items-center justify-center rounded-full bg-surface-hover text-foreground",
                   isThumb ? "h-5 w-5" : "h-6 w-6",
                 )}
-                title="Camera off"
+                title={videoMutedByHost ? "Camera turned off by host" : "Camera off"}
               >
                 <VideoOff className={isThumb ? "h-3 w-3" : "h-3.5 w-3.5"} />
               </span>
@@ -306,17 +311,47 @@ const VideoFeed = memo(function VideoFeed({
                     </MenuItem>
                   )}
 
-                  {!isLocal && isHost && onModerateFeed && (
-                    <MenuItem
-                      icon={ShieldAlert}
-                      destructive
-                      onClick={() => {
-                        onModerateFeed(feedId, userId);
-                        closeMenu();
-                      }}
-                    >
-                      Moderate feed
-                    </MenuItem>
+                  {!isLocal && isHost && !isScreenShare && (onModerateUserMedia || onKickUser) && (
+                    <>
+                      <div className="my-1 h-px bg-white/10" />
+
+                      {onModerateUserMedia && (
+                        <MenuItem
+                          icon={audioMutedByHost ? Mic : MicOff}
+                          onClick={() => {
+                            onModerateUserMedia(userId, "audio", !audioMutedByHost);
+                            closeMenu();
+                          }}
+                        >
+                          {audioMutedByHost ? "Allow microphone" : "Mute microphone"}
+                        </MenuItem>
+                      )}
+
+                      {onModerateUserMedia && (
+                        <MenuItem
+                          icon={videoMutedByHost ? Video : VideoOff}
+                          onClick={() => {
+                            onModerateUserMedia(userId, "video", !videoMutedByHost);
+                            closeMenu();
+                          }}
+                        >
+                          {videoMutedByHost ? "Allow camera" : "Turn off camera"}
+                        </MenuItem>
+                      )}
+
+                      {onKickUser && (
+                        <MenuItem
+                          icon={UserX}
+                          destructive
+                          onClick={() => {
+                            onKickUser(userId);
+                            closeMenu();
+                          }}
+                        >
+                          Kick user
+                        </MenuItem>
+                      )}
+                    </>
                   )}
 
                   {feedId && (isLocal ? onConfigureFeed : onConfigureFeedSubscription) && (

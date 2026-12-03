@@ -169,6 +169,20 @@
       "when": 1780237734428,
       "tag": "0023_cooing_nightshade",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1796294293136,
+      "tag": "0024_medical_rictor",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1796295142400,
+      "tag": "0025_ordinary_kree",
+      "breakpoints": true
     }
   ]
 }

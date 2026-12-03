@@ -63,7 +63,7 @@ export default class UserRepository {
         updatedAt: users.updatedAt,
       })
       .from(users)
-      .where(eq(users.roomId, roomId));
+      .where(and(eq(users.roomId, roomId), eq(users.kickedFromCall, false)));
     return roomUsers;
   }
 
@@ -123,6 +123,17 @@ export default class UserRepository {
     }
 
     await this.dbService.getDb().update(users).set(updates).where(eq(users.id, userId));
+  }
+
+  public async resetUserModeration(userId: string) {
+    await this.dbService
+      .getDb()
+      .update(users)
+      .set({
+        audioMutedByHost: false,
+        videoMutedByHost: false,
+      })
+      .where(eq(users.id, userId));
   }
 
   public async delete(userId: string) {

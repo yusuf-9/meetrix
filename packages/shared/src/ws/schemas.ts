@@ -35,6 +35,8 @@ export const StandardizedPublisherSchema = z.object({
   handRaised: z.boolean(),
   simulcastEnabled: z.boolean(),
   simulcastResolutions: z.array(z.enum(["h", "m", "l"])).nullable(),
+  audioMutedByHost: z.boolean().optional(),
+  videoMutedByHost: z.boolean().optional(),
 });
 
 // Client-to-Server message schemas
@@ -153,10 +155,19 @@ export const ClientToServerMessageSchemas = {
     }),
   }),
 
-  MODERATE_FEED: z.object({
-    type: z.literal(EVENTS.MODERATE_FEED),
+  MODERATE_USER_MEDIA: z.object({
+    type: z.literal(EVENTS.MODERATE_USER_MEDIA),
     data: z.object({
-      feedId: z.number(),
+      userId: z.string(),
+      mediaType: z.enum(["audio", "video"]),
+      muted: z.boolean(),
+    }),
+  }),
+
+  KICK_USER: z.object({
+    type: z.literal(EVENTS.KICK_USER),
+    data: z.object({
+      userId: z.string(),
     }),
   }),
 
@@ -202,7 +213,8 @@ export const ClientToServerMessageSchema = z.discriminatedUnion("type", [
   ClientToServerMessageSchemas.SEND_REACTION,
   ClientToServerMessageSchemas.RAISE_HAND,
   ClientToServerMessageSchemas.LOWER_HAND,
-  ClientToServerMessageSchemas.MODERATE_FEED,
+  ClientToServerMessageSchemas.MODERATE_USER_MEDIA,
+  ClientToServerMessageSchemas.KICK_USER,
   ClientToServerMessageSchemas.CONFIGURE_FEED,
   ClientToServerMessageSchemas.CONFIGURE_FEED_SUBSCRIPTION,
   ClientToServerMessageSchemas.RTC_STATS,
@@ -434,27 +446,46 @@ export const ServerToClientMessageSchemas = {
     }),
   }),
 
-  FEED_MODERATED: z.object({
-    type: z.literal(EVENTS.FEED_MODERATED),
+  KICKED_FROM_CALL: z.object({
+    type: z.literal(EVENTS.KICKED_FROM_CALL),
     data: z.object({
-      feedId: z.number(),
       hostId: z.string(),
     }),
   }),
 
-  MODERATION_SUCCESS: z.object({
-    type: z.literal(EVENTS.MODERATION_SUCCESS),
+  USER_MEDIA_MODERATED: z.object({
+    type: z.literal(EVENTS.USER_MEDIA_MODERATED),
     data: z.object({
-      feedId: z.number(),
-    }),
-  }),
-
-  FEED_MODERATED_BY_HOST: z.object({
-    type: z.literal(EVENTS.FEED_MODERATED_BY_HOST),
-    data: z.object({
-      feedId: z.number(),
       userId: z.string(),
       hostId: z.string(),
+      mediaType: z.enum(["audio", "video"]),
+      audio: z.boolean(),
+      video: z.boolean(),
+      audioMutedByHost: z.boolean(),
+      videoMutedByHost: z.boolean(),
+      feedId: z.number().optional(),
+    }),
+  }),
+
+  USER_KICKED_FROM_CALL: z.object({
+    type: z.literal(EVENTS.USER_KICKED_FROM_CALL),
+    data: z.object({
+      userId: z.string(),
+      hostId: z.string(),
+    }),
+  }),
+
+  USER_MEDIA_MODERATED_BY_HOST: z.object({
+    type: z.literal(EVENTS.USER_MEDIA_MODERATED_BY_HOST),
+    data: z.object({
+      userId: z.string(),
+      hostId: z.string(),
+      mediaType: z.enum(["audio", "video"]),
+      audio: z.boolean(),
+      video: z.boolean(),
+      audioMutedByHost: z.boolean(),
+      videoMutedByHost: z.boolean(),
+      feedId: z.number().optional(),
     }),
   }),
 
@@ -532,9 +563,10 @@ export const ServerToClientMessageSchema = z.discriminatedUnion("type", [
   ServerToClientMessageSchemas.HAND_LOWERED,
   ServerToClientMessageSchemas.HAND_RAISED_BY_USER,
   ServerToClientMessageSchemas.HAND_LOWERED_BY_USER,
-  ServerToClientMessageSchemas.FEED_MODERATED,
-  ServerToClientMessageSchemas.MODERATION_SUCCESS,
-  ServerToClientMessageSchemas.FEED_MODERATED_BY_HOST,
+  ServerToClientMessageSchemas.KICKED_FROM_CALL,
+  ServerToClientMessageSchemas.USER_MEDIA_MODERATED,
+  ServerToClientMessageSchemas.USER_KICKED_FROM_CALL,
+  ServerToClientMessageSchemas.USER_MEDIA_MODERATED_BY_HOST,
   ServerToClientMessageSchemas.USER_JOINED_CALL,
   ServerToClientMessageSchemas.USER_LEFT_CALL,
   ServerToClientMessageSchemas.FEED_CONFIGURED,
@@ -560,7 +592,8 @@ export const PubSubMessageSchemas = {
       ServerToClientMessageSchemas.REACTION_RECEIVED,
       ServerToClientMessageSchemas.HAND_RAISED_BY_USER,
       ServerToClientMessageSchemas.HAND_LOWERED_BY_USER,
-      ServerToClientMessageSchemas.FEED_MODERATED_BY_HOST,
+      ServerToClientMessageSchemas.USER_KICKED_FROM_CALL,
+      ServerToClientMessageSchemas.USER_MEDIA_MODERATED_BY_HOST,
       ServerToClientMessageSchemas.USER_JOINED_CALL,
       ServerToClientMessageSchemas.USER_LEFT_CALL,
       ServerToClientMessageSchemas.PUBLISHER_CONFIGURED_FEED,
@@ -623,7 +656,8 @@ export type ClientToServerMessages = {
   [EVENTS.SEND_REACTION]: z.infer<typeof ClientToServerMessageSchemas.SEND_REACTION>;
   [EVENTS.RAISE_HAND]: z.infer<typeof ClientToServerMessageSchemas.RAISE_HAND>;
   [EVENTS.LOWER_HAND]: z.infer<typeof ClientToServerMessageSchemas.LOWER_HAND>;
-  [EVENTS.MODERATE_FEED]: z.infer<typeof ClientToServerMessageSchemas.MODERATE_FEED>;
+  [EVENTS.MODERATE_USER_MEDIA]: z.infer<typeof ClientToServerMessageSchemas.MODERATE_USER_MEDIA>;
+  [EVENTS.KICK_USER]: z.infer<typeof ClientToServerMessageSchemas.KICK_USER>;
   [EVENTS.CONFIGURE_FEED]: z.infer<typeof ClientToServerMessageSchemas.CONFIGURE_FEED>;
   [EVENTS.CONFIGURE_FEED_SUBSCRIPTION]: z.infer<
     typeof ClientToServerMessageSchemas.CONFIGURE_FEED_SUBSCRIPTION
@@ -685,10 +719,13 @@ export type ServerToClientMessages = {
   [EVENTS.HAND_LOWERED]: z.infer<typeof ServerToClientMessageSchemas.HAND_LOWERED>;
   [EVENTS.HAND_RAISED_BY_USER]: z.infer<typeof ServerToClientMessageSchemas.HAND_RAISED_BY_USER>;
   [EVENTS.HAND_LOWERED_BY_USER]: z.infer<typeof ServerToClientMessageSchemas.HAND_LOWERED_BY_USER>;
-  [EVENTS.FEED_MODERATED]: z.infer<typeof ServerToClientMessageSchemas.FEED_MODERATED>;
-  [EVENTS.MODERATION_SUCCESS]: z.infer<typeof ServerToClientMessageSchemas.MODERATION_SUCCESS>;
-  [EVENTS.FEED_MODERATED_BY_HOST]: z.infer<
-    typeof ServerToClientMessageSchemas.FEED_MODERATED_BY_HOST
+  [EVENTS.KICKED_FROM_CALL]: z.infer<typeof ServerToClientMessageSchemas.KICKED_FROM_CALL>;
+  [EVENTS.USER_MEDIA_MODERATED]: z.infer<typeof ServerToClientMessageSchemas.USER_MEDIA_MODERATED>;
+  [EVENTS.USER_KICKED_FROM_CALL]: z.infer<
+    typeof ServerToClientMessageSchemas.USER_KICKED_FROM_CALL
+  >;
+  [EVENTS.USER_MEDIA_MODERATED_BY_HOST]: z.infer<
+    typeof ServerToClientMessageSchemas.USER_MEDIA_MODERATED_BY_HOST
   >;
   [EVENTS.USER_JOINED_CALL]: z.infer<typeof ServerToClientMessageSchemas.USER_JOINED_CALL>;
   [EVENTS.USER_LEFT_CALL]: z.infer<typeof ServerToClientMessageSchemas.USER_LEFT_CALL>;

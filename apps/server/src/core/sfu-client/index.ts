@@ -76,6 +76,8 @@ export default class SfuClient {
         return null;
       }
 
+      const owner = await this.dbService.userRepository.getUserById(handle.userId);
+
       return {
         id: rawPublisher.id,
         feedType: handle.feedType || "camera",
@@ -89,6 +91,8 @@ export default class SfuClient {
         simulcastResolutions: handle.simulcastResolutions
           ? JSON.parse(handle.simulcastResolutions)
           : null,
+        audioMutedByHost: owner?.audioMutedByHost ?? false,
+        videoMutedByHost: owner?.videoMutedByHost ?? false,
       };
     } catch (error) {
       console.error(`Error standardizing publisher ${rawPublisher?.id}:`, error);
@@ -767,8 +771,8 @@ export default class SfuClient {
       transaction: transaction,
       body: {
         request: "publish",
-        audio: true,
-        video: true,
+        audio: handle.audioEnabled,
+        video: handle.videoEnabled,
         data: false,
       },
       jsep,

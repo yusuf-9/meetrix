@@ -360,8 +360,11 @@ export default class SocketServer {
       case EVENTS.LOWER_HAND:
         await this.handleLowerHand(ws, message.data);
         break;
-      case EVENTS.MODERATE_FEED:
-        await this.handleModerateFeed(ws, message.data);
+      case EVENTS.MODERATE_USER_MEDIA:
+        await this.handleModerateUserMedia(ws, message.data);
+        break;
+      case EVENTS.KICK_USER:
+        await this.handleKickUser(ws, message.data);
         break;
       case EVENTS.CONFIGURE_FEED:
         await this.handleConfigureFeed(ws, message.data);
@@ -425,6 +428,15 @@ export default class SocketServer {
     message: ClientToServerMessages[typeof EVENTS.JOIN_CONFERENCE_AS_PUBLISHER],
   ): void {
     this.createSocketErrorBoundary(ws, async () => {
+      const user = await this.dbService.userRepository.getUserById(ws.userId!);
+      if (!user) {
+        throw new Error("User not found");
+      }
+
+      if (user.kickedFromCall) {
+        throw new Error("You were removed from this room by the host and cannot rejoin.");
+      }
+
       const feedType = message.data?.feedType || "camera";
       const audioEnabled = message.data?.audio ?? true;
       const videoEnabled = message.data?.video ?? true;
@@ -727,84 +739,151 @@ export default class SocketServer {
     })();
   }
 
-  private async handleModerateFeed(
+  private async handleModerateUserMedia(
     ws: AuthenticatedWebSocket,
-    data: { feedId: number },
+    data: { userId: string; mediaType: "audio" | "video"; muted: boolean },
   ): Promise<void> {
     this.createSocketErrorBoundary(ws, async () => {
       console.log(
-        `🔨 User ${ws.userId} attempting to moderate feed ${data.feedId} in room ${ws.roomId}`,
+        `🎛️ User ${ws.userId} attempting to moderate ${data.mediaType} for user ${data.userId} (muted: ${data.muted}) in room ${ws.roomId}`,
       );
 
       // Check if user is the room host
       const isHost = await this.dbService.roomRepository.isUserRoomHost(ws.roomId!, ws.userId!);
       if (!isHost) {
-        throw new Error("Only room hosts can moderate feeds");
+        throw new Error("Only room hosts can moderate users");
       }
 
-      // Check if user is in call
-      const user = await this.dbService.userRepository.getUserById(ws.userId!);
-      if (!user) {
+      const host = await this.dbService.userRepository.getUserById(ws.userId!);
+      if (!host) {
         throw new Error("User not found");
       }
 
-      if (!user.joinedCall) {
-        throw new Error("User must be in call to moderate feeds");
+      if (!host.joinedCall) {
+        throw new Error("User must be in call to moderate users");
       }
 
-      // Moderate the feed via SFU Manager
-      const result = await this.sfuManager.handleModerateFeed(ws.userId!, ws.roomId!, data.feedId);
-
-      if (!result.success) {
-        throw new Error(result.error || "Failed to moderate feed");
+      if (data.userId === ws.userId) {
+        throw new Error("You cannot moderate yourself");
       }
 
-      const feedUserId = result.feedUserId!;
+      const target = await this.dbService.userRepository.getUserById(data.userId);
+      if (!target || target.roomId !== ws.roomId) {
+        throw new Error("User not found in this room");
+      }
 
-      // Send success confirmation to host
-      ws.send(
-        JSON.stringify({
-          type: EVENTS.MODERATION_SUCCESS,
-          data: {
-            feedId: data.feedId,
-          },
-        } as ServerToClientMessages[typeof EVENTS.MODERATION_SUCCESS]),
+      if (!target.joinedCall) {
+        throw new Error("Target user is not in the call");
+      }
+
+      const result = await this.sfuManager.handleModerateUserMedia(
+        data.userId,
+        ws.roomId!,
+        data.mediaType,
+        data.muted,
       );
 
-      // Send notification to the user whose feed was moderated
-      await this.emitSfuEvent(feedUserId, EVENTS.FEED_MODERATED, {
-        feedId: data.feedId,
+      const payload = {
+        userId: data.userId,
         hostId: ws.userId!,
-      });
+        mediaType: data.mediaType,
+        audio: result.audio,
+        video: result.video,
+        audioMutedByHost: result.audioMutedByHost,
+        videoMutedByHost: result.videoMutedByHost,
+        ...(result.feedId !== undefined ? { feedId: result.feedId } : {}),
+      };
 
-      // Broadcast to other users in the call that this feed was moderated
+      // Notify the moderated user directly
+      await this.emitSfuEvent(data.userId, EVENTS.USER_MEDIA_MODERATED, payload);
+
+      // Broadcast to other users in the call
       await this.broadcastToRoom(
         ws.roomId!,
-        EVENTS.FEED_MODERATED_BY_HOST,
-        {
-          feedId: data.feedId,
-          userId: feedUserId,
-          hostId: ws.userId!,
-        },
-        ws.userId, // exclude host
-        true, // onlyUsersInCall
-      );
-
-      // Also broadcast that the feed was unpublished
-      await this.broadcastToRoom(
-        ws.roomId!,
-        EVENTS.PUBLISHER_UNPUBLISHED_FEED,
-        {
-          feedId: data.feedId,
-          userId: feedUserId,
-        },
-        feedUserId, // exclude user whose feed was moderated
-        true, // onlyUsersInCall
+        EVENTS.USER_MEDIA_MODERATED_BY_HOST,
+        payload,
+        data.userId,
+        true,
       );
 
       console.log(
-        `📢 Feed ${data.feedId} moderated by host ${ws.userId} - notifications sent to all parties`,
+        `📢 ${data.mediaType} moderation for user ${data.userId} broadcasted in room ${ws.roomId}`,
       );
+    })();
+  }
+
+  private async handleKickUser(
+    ws: AuthenticatedWebSocket,
+    data: { userId: string },
+  ): Promise<void> {
+    this.createSocketErrorBoundary(ws, async () => {
+      console.log(
+        `👢 User ${ws.userId} attempting to kick user ${data.userId} in room ${ws.roomId}`,
+      );
+
+      // Check if user is the room host
+      const isHost = await this.dbService.roomRepository.isUserRoomHost(ws.roomId!, ws.userId!);
+      if (!isHost) {
+        throw new Error("Only room hosts can kick users");
+      }
+
+      const host = await this.dbService.userRepository.getUserById(ws.userId!);
+      if (!host) {
+        throw new Error("User not found");
+      }
+
+      if (!host.joinedCall) {
+        throw new Error("User must be in call to kick users");
+      }
+
+      if (data.userId === ws.userId) {
+        throw new Error("You cannot kick yourself");
+      }
+
+      const target = await this.dbService.userRepository.getUserById(data.userId);
+      if (!target || target.roomId !== ws.roomId) {
+        throw new Error("User not found in this room");
+      }
+
+      if (!target.joinedCall) {
+        throw new Error("User is not in the call");
+      }
+
+      // Mark the user as kicked so they cannot rejoin this room
+      await this.dbService.userRepository.updateUser(data.userId, {
+        kickedFromCall: true,
+      });
+
+      // Unpublish all of the target's streams and mark them out of the call
+      await this.sfuManager.kickUser(data.userId, ws.roomId!);
+
+      // Notify the kicked user directly
+      await this.emitSfuEvent(data.userId, EVENTS.KICKED_FROM_CALL, {
+        hostId: ws.userId!,
+      });
+
+      // Broadcast to the rest of the call
+      await this.broadcastToRoom(
+        ws.roomId!,
+        EVENTS.USER_KICKED_FROM_CALL,
+        {
+          userId: data.userId,
+          hostId: ws.userId!,
+        },
+        data.userId,
+        true,
+      );
+
+      // Remove the kicked user from the room member list
+      await this.broadcastToRoom(
+        ws.roomId!,
+        EVENTS.USER_LEFT_ROOM,
+        data.userId,
+        data.userId,
+        false,
+      );
+
+      console.log(`📢 User ${data.userId} kicked by host ${ws.userId} in room ${ws.roomId}`);
     })();
   }
 
@@ -920,6 +999,7 @@ export default class SocketServer {
 
     // Reset user's call state and mark as disconnected
     await this.dbService.userRepository.resetUserCallState(userId, true);
+    await this.dbService.userRepository.resetUserModeration(userId);
     this.wsConnections.delete(userId);
 
     // Notify other users
@@ -1062,11 +1142,17 @@ export default class SocketServer {
           data: data,
         } as ServerToClientMessages[typeof EVENTS.PUBLISHER_TOGGLED_MEDIA_STREAM];
         break;
-      case EVENTS.FEED_MODERATED_BY_HOST:
+      case EVENTS.USER_KICKED_FROM_CALL:
         broadcastMessage = {
-          type: EVENTS.FEED_MODERATED_BY_HOST,
+          type: EVENTS.USER_KICKED_FROM_CALL,
           data: data,
-        } as ServerToClientMessages[typeof EVENTS.FEED_MODERATED_BY_HOST];
+        } as ServerToClientMessages[typeof EVENTS.USER_KICKED_FROM_CALL];
+        break;
+      case EVENTS.USER_MEDIA_MODERATED_BY_HOST:
+        broadcastMessage = {
+          type: EVENTS.USER_MEDIA_MODERATED_BY_HOST,
+          data: data,
+        } as ServerToClientMessages[typeof EVENTS.USER_MEDIA_MODERATED_BY_HOST];
         break;
       case EVENTS.PUBLISHER_CONFIGURED_FEED:
         broadcastMessage = {

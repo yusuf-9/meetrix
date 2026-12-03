@@ -79,6 +79,8 @@ export default class SfuManager {
         return null;
       }
 
+      const owner = await this.dbService.userRepository.getUserById(handle.userId);
+
       return {
         id: rawPublisher.id,
         feedType: handle.feedType || "camera",
@@ -92,6 +94,8 @@ export default class SfuManager {
         simulcastResolutions: handle.simulcastResolutions
           ? JSON.parse(handle.simulcastResolutions)
           : [],
+        audioMutedByHost: owner?.audioMutedByHost ?? false,
+        videoMutedByHost: owner?.videoMutedByHost ?? false,
       };
     } catch (error) {
       console.error(`Error standardizing publisher ${rawPublisher?.id}:`, error);
@@ -218,6 +222,7 @@ export default class SfuManager {
               }
 
               // Create the feed object for this user's newly joined feed
+              const owner = await this.dbService.userRepository.getUserById(mediaHandle.userId!);
               const userFeed: StandardizedPublisher = {
                 id: joinedEvent.plugindata.data.id,
                 feedType: mediaHandle.feedType || "camera",
@@ -231,6 +236,8 @@ export default class SfuManager {
                 simulcastResolutions: mediaHandle.simulcastResolutions
                   ? JSON.parse(mediaHandle.simulcastResolutions)
                   : [],
+                audioMutedByHost: owner?.audioMutedByHost ?? false,
+                videoMutedByHost: owner?.videoMutedByHost ?? false,
               };
 
               // Standardize publishers data
@@ -445,6 +452,8 @@ export default class SfuManager {
                   simulcastResolutions: handleThatConnected.simulcastResolutions
                     ? JSON.parse(handleThatConnected.simulcastResolutions)
                     : [],
+                  audioMutedByHost: user.audioMutedByHost,
+                  videoMutedByHost: user.videoMutedByHost,
                 },
               },
               handleThatConnected.userId!,
@@ -497,14 +506,19 @@ export default class SfuManager {
     simulcastResolutions: ("h" | "m" | "l")[] | null = null,
   ): Promise<void> {
     return await this.runOnlyIfSfuClientIsReady(async () => {
+      const user = await this.dbService.userRepository.getUserById(userId);
+      const isCameraFeed = feedType === "camera";
+      const effectiveAudio = isCameraFeed && user?.audioMutedByHost ? false : audioEnabled;
+      const effectiveVideo = isCameraFeed && user?.videoMutedByHost ? false : videoEnabled;
+
       await this.sfuClients
         .get("main")
         ?.client.joinRoomAsPublisher(
           userId,
           roomId,
           feedType,
-          audioEnabled,
-          videoEnabled,
+          effectiveAudio,
+          effectiveVideo,
           simulcastEnabled,
           simulcastResolutions,
         );
@@ -570,18 +584,29 @@ export default class SfuManager {
     data: MediaStreamToggleData,
   ): Promise<void> {
     await this.runOnlyIfSfuClientIsReady(async () => {
-      // Update the media handle's audio/video state in the database
       const mediaHandle = await this.dbService.mediaRoomRepository.getPubHandleByFeedId(
         data.feedId,
       );
-      if (mediaHandle) {
-        await this.dbService.mediaRoomRepository.updateMediaHandle(mediaHandle.id, {
-          audioEnabled: data.audio,
-          videoEnabled: data.video,
-        });
+      if (!mediaHandle) {
+        return;
       }
 
-      await this.sfuClients.get("main")?.client.togglePublisherMedia(userId, roomId, data);
+      const user = await this.dbService.userRepository.getUserById(userId);
+      const isCameraFeed = mediaHandle.feedType === "camera";
+      const effectiveAudio = isCameraFeed && user?.audioMutedByHost ? false : data.audio;
+      const effectiveVideo = isCameraFeed && user?.videoMutedByHost ? false : data.video;
+
+      // Update the media handle's audio/video state in the database
+      await this.dbService.mediaRoomRepository.updateMediaHandle(mediaHandle.id, {
+        audioEnabled: effectiveAudio,
+        videoEnabled: effectiveVideo,
+      });
+
+      await this.sfuClients.get("main")?.client.togglePublisherMedia(userId, roomId, {
+        ...data,
+        audio: effectiveAudio,
+        video: effectiveVideo,
+      });
     });
   }
 
@@ -618,35 +643,89 @@ export default class SfuManager {
     }
   }
 
-  public async handleModerateFeed(
-    hostId: string,
+  public async handleModerateUserMedia(
+    targetUserId: string,
     roomId: string,
-    feedId: number,
-  ): Promise<{ success: boolean; feedUserId?: string; error?: string }> {
-    try {
-      // Get the media handle to find the user whose feed is being moderated
-      const mediaHandle = await this.dbService.mediaRoomRepository.getPubHandleByFeedId(feedId);
-      if (!mediaHandle) {
-        return { success: false, error: "Feed not found" };
+    mediaType: "audio" | "video",
+    muted: boolean,
+  ): Promise<{
+    feedId?: number;
+    audio: boolean;
+    video: boolean;
+    audioMutedByHost: boolean;
+    videoMutedByHost: boolean;
+  }> {
+    return await this.runOnlyIfSfuClientIsReady(async () => {
+      const target = await this.dbService.userRepository.getUserById(targetUserId);
+      if (!target) {
+        throw new Error("User not found");
       }
 
-      const feedUserId = mediaHandle.userId;
-      if (!feedUserId) {
-        return { success: false, error: "Feed user not found" };
-      }
+      const audioMutedByHost = mediaType === "audio" ? muted : target.audioMutedByHost;
+      const videoMutedByHost = mediaType === "video" ? muted : target.videoMutedByHost;
 
-      await this.runOnlyIfSfuClientIsReady(async () => {
-        // Unpublish the feed from SFU and delete handle
-        await this.sfuClients.get("main")?.client.unpublishFeed(feedUserId, roomId, { feedId });
-
-        console.log(`Feed ${feedId} moderated by host ${hostId} - unpublished from SFU`);
+      await this.dbService.userRepository.updateUser(targetUserId, {
+        audioMutedByHost,
+        videoMutedByHost,
       });
 
-      return { success: true, feedUserId };
-    } catch (error) {
-      console.error(`Error moderating feed ${feedId} by host ${hostId}:`, error);
-      return { success: false, error: error instanceof Error ? error.message : "Unknown error" };
-    }
+      const session = await this.dbService.mediaRoomRepository.getMediaSessionByRoomId(roomId);
+      if (!session) {
+        return {
+          audio: false,
+          video: false,
+          audioMutedByHost,
+          videoMutedByHost,
+        };
+      }
+
+      const handles = (
+        await this.dbService.mediaRoomRepository.getPublisherHandlesByUserId(
+          targetUserId,
+          session.id,
+        )
+      ).filter((handle) => handle.feedType === "camera" && handle.feedId);
+
+      let lastFeedId: number | undefined;
+      let lastAudio = false;
+      let lastVideo = false;
+
+      for (const handle of handles) {
+        const audio = audioMutedByHost ? false : handle.audioEnabled;
+        const video = videoMutedByHost ? false : handle.videoEnabled;
+
+        await this.dbService.mediaRoomRepository.updateMediaHandle(handle.id, {
+          audioEnabled: audio,
+          videoEnabled: video,
+        });
+
+        await this.sfuClients.get("main")?.client.togglePublisherMedia(targetUserId, roomId, {
+          feedId: handle.feedId!,
+          audio,
+          video,
+        });
+
+        lastFeedId = handle.feedId!;
+        lastAudio = audio;
+        lastVideo = video;
+      }
+
+      console.log(
+        `🎛️ Moderated ${mediaType} for user ${targetUserId} (muted: ${muted}) in room ${roomId}`,
+      );
+
+      return {
+        feedId: lastFeedId,
+        audio: lastAudio,
+        video: lastVideo,
+        audioMutedByHost,
+        videoMutedByHost,
+      };
+    });
+  }
+
+  public async kickUser(userId: string, roomId: string): Promise<void> {
+    await this.cleanupUserHandles(userId, roomId);
   }
 
   public async handleGetPublisherList(userId: string, roomId: string): Promise<void> {

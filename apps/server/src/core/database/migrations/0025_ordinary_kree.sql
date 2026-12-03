@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "kicked_from_call" boolean DEFAULT false NOT NULL;

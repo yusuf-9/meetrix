@@ -22,7 +22,8 @@ export function VideoGrid({
   members,
   isHost,
   onTakeScreenshot,
-  onModerateFeed,
+  onModerateUserMedia,
+  onKickUser,
   onConfigureFeed,
   onConfigureFeedSubscription,
 }) {
@@ -81,7 +82,8 @@ export function VideoGrid({
       compact={compact && variant === "grid" && !isExpanded}
       onExpand={() => handleExpand(feed)}
       onTakeScreenshot={onTakeScreenshot}
-      onModerateFeed={onModerateFeed}
+      onModerateUserMedia={onModerateUserMedia}
+      onKickUser={onKickUser}
       onConfigureFeed={onConfigureFeed}
       onConfigureFeedSubscription={onConfigureFeedSubscription}
     />

@@ -30,7 +30,7 @@ function Notification({ notification, onRemove }) {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       onRemove(notification.id);
-    }, 5000);
+    }, 60000);
 
     return () => window.clearTimeout(timer);
   }, [notification.id, onRemove]);

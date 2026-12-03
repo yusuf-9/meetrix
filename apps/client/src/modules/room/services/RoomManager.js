@@ -5,6 +5,7 @@ import {
   roomIdParamSchema,
 } from "@meetrix/shared";
 import useStore from "../../../store";
+import { goHome } from "../utils";
 import { wrapRTCStatsWithDefaultOptions } from "../../../lib/rtcstats-js/rtcstats.js";
 import {
   playPositiveAlert,
@@ -115,7 +116,7 @@ class RoomManager {
         this.handleConnected(message.data);
         break;
       case EVENTS.ERROR:
-        this.handleError(message.data);
+        this.handleError(message.error);
         break;
       case EVENTS.PONG:
         this.handlePong(message.data);
@@ -217,14 +218,17 @@ class RoomManager {
         break;
 
       // Moderation events
-      case EVENTS.FEED_MODERATED:
-        this.handleFeedModerated(message.data);
+      case EVENTS.KICKED_FROM_CALL:
+        this.handleKickedFromCall(message.data);
         break;
-      case EVENTS.FEED_MODERATED_BY_HOST:
-        this.handleFeedModeratedByHost(message.data);
+      case EVENTS.USER_KICKED_FROM_CALL:
+        this.handleUserKickedFromCall(message.data);
         break;
-      case EVENTS.MODERATION_SUCCESS:
-        this.handleModerationSuccess(message.data);
+      case EVENTS.USER_MEDIA_MODERATED:
+        this.handleUserMediaModerated(message.data);
+        break;
+      case EVENTS.USER_MEDIA_MODERATED_BY_HOST:
+        this.handleUserMediaModeratedByHost(message.data);
         break;
 
       // Simulcast events
@@ -250,9 +254,27 @@ class RoomManager {
     this.updateUserConnectionStatus(data);
   }
 
-  handleError(data) {
-    console.error("❌ Server error:", data);
-    // Handle server errors
+  handleError(errorMessage) {
+    console.error("❌ Server error:", errorMessage);
+    const { addNotification, conferenceState, updateConferenceState } = useStore.getState();
+    const message =
+      typeof errorMessage === "string" && errorMessage ? errorMessage : "Something went wrong.";
+
+    if (conferenceState.joinRequestState?.isLoading) {
+      updateConferenceState({
+        step: "pending",
+        joinedConference: false,
+        joinRequestState: { isLoading: false, error: message },
+      });
+      return;
+    }
+
+    addNotification({
+      type: "warning",
+      title: "Action failed",
+      message,
+      timestamp: Date.now(),
+    });
   }
 
   handlePong(data) {
@@ -482,7 +504,7 @@ class RoomManager {
 
   handleMediaStreamToggled(data) {
     console.log("🎵 Media stream toggled:", data);
-    // Handle media stream toggle response
+    this.updatePublisherMediaStatus(data);
   }
 
   handlePublisherToggledMediaStream(data) {
@@ -531,6 +553,11 @@ class RoomManager {
       if (peerData.peerConnection) {
         peerData.peerConnection.close();
       }
+    });
+
+    // Stop any local media tracks so camera/microphone don't stay active after removal
+    store.localFeeds.forEach((feed) => {
+      feed.stream?.getTracks?.().forEach((track) => track.stop());
     });
 
     // Reset all conference-related state
@@ -656,79 +683,131 @@ class RoomManager {
   }
 
   // Moderation event handlers
-  handleFeedModerated(data) {
-    console.log("🔧 Feed moderated:", data);
-    const { addNotification, localFeeds, removeLocalFeed, removePeer, peers } = useStore.getState();
+  updateFeedsMediaModeration(feeds, data, updateFeed) {
+    const affectedFeeds = feeds.filter((feed) =>
+      data.feedId ? feed.feedId === data.feedId : feed.userId === data.userId,
+    );
 
-    // Find and remove the local feed that was moderated
-    const moderatedFeed = localFeeds.find((f) => f.feedId === data.feedId);
-    if (moderatedFeed) {
-      // Close the peer connection
-      const peerData = peers.get(data.feedId);
-      if (peerData && peerData.peerConnection) {
-        console.log(`🔌 Closing peer connection for moderated feed: ${data.feedId}`);
-        peerData.peerConnection.close();
-        removePeer(data.feedId);
-      }
-
-      // Remove the local feed from store
-      removeLocalFeed(data.feedId);
-      console.log(`🗑️ Removed moderated local feed: ${data.feedId} (${moderatedFeed.feedType})`);
-
-      // Show notification that their feed was moderated
-      addNotification({
-        type: "moderation",
-        title: "Your Feed Was Moderated",
-        message: `Your ${moderatedFeed.feedType} feed has been removed by the host`,
-        timestamp: Date.now(),
+    affectedFeeds.forEach((feed) => {
+      updateFeed(feed.feedId, {
+        audioEnabled: data.audio,
+        videoEnabled: data.video,
+        audioMutedByHost: data.audioMutedByHost,
+        videoMutedByHost: data.videoMutedByHost,
       });
 
-      // Check if user has any remaining local feeds
-      const remainingLocalFeeds = localFeeds.filter((f) => f.feedId !== data.feedId);
-      if (remainingLocalFeeds.length === 0) {
-        console.log("🚪 No local feeds remaining after moderation - leaving call");
-        // Automatically leave the call
-        this.leaveConference();
-
-        // Show notification about leaving call
-        addNotification({
-          type: "warning",
-          title: "Removed from Call",
-          message: "You have been removed from the call by the host",
-          timestamp: Date.now(),
+      if (data.mediaType === "audio") {
+        feed.stream?.getAudioTracks?.().forEach((track) => {
+          track.enabled = !data.audioMutedByHost;
+        });
+      } else if (data.mediaType === "video") {
+        feed.stream?.getVideoTracks?.().forEach((track) => {
+          track.enabled = !data.videoMutedByHost;
         });
       }
-    } else {
-      // Fallback notification if feed not found locally
-      addNotification({
-        type: "moderation",
-        title: "Your Feed Was Moderated",
-        message: "Your video feed has been moderated by the host",
-        timestamp: Date.now(),
-      });
-    }
+    });
+
+    return affectedFeeds;
   }
 
-  handleFeedModeratedByHost(data) {
-    console.log("🔧 Feed moderated by host:", data);
-    const { addNotification, members } = useStore.getState();
+  handleUserMediaModerated(data) {
+    console.log("🎛️ Your media was moderated:", data);
+    const { addNotification, localFeeds, updateLocalFeed } = useStore.getState();
 
-    // Find user name
-    const moderatedUser = members.find((m) => m.id === data.userId);
-    const userName = moderatedUser ? moderatedUser.name : `User ${data.userId}`;
+    this.updateFeedsMediaModeration(localFeeds, data, updateLocalFeed);
 
-    // Notify room that a feed was moderated (this is just for other users to see)
+    const isAudio = data.mediaType === "audio";
+    const isMuted = isAudio ? data.audioMutedByHost : data.videoMutedByHost;
+    const mediaName = isAudio ? "microphone" : "camera";
+    const MediaName = isAudio ? "Microphone" : "Camera";
+
     addNotification({
-      type: "moderation",
-      title: "Feed Moderated",
-      message: `${userName}'s feed was moderated by the host`,
+      type: isMuted ? "moderation" : "success",
+      title: isMuted ? `${MediaName} disabled by host` : `${MediaName} allowed by host`,
+      message: isMuted
+        ? isAudio
+          ? `The host muted your ${mediaName}. You can't unmute it until the host allows it.`
+          : `The host turned off your ${mediaName}. You can't turn it back on until the host allows it.`
+        : isAudio
+          ? `The host allowed you to unmute your ${mediaName}.`
+          : `The host allowed you to turn your ${mediaName} back on.`,
       timestamp: Date.now(),
     });
   }
 
-  handleModerationSuccess(data) {
-    console.log("✅ Moderation success:", data);
-    // Handle moderation success response - notification handled in UI
+  handleUserMediaModeratedByHost(data) {
+    console.log("🎛️ User media moderated by host:", data);
+    const { addNotification, remoteFeeds, updateRemoteFeed, members, user } = useStore.getState();
+
+    this.updateFeedsMediaModeration(remoteFeeds, data, updateRemoteFeed);
+
+    const member = members.find((item) => item.id === data.userId);
+    const userName = member ? member.name : `User ${data.userId}`;
+    const isAudio = data.mediaType === "audio";
+    const isMuted = isAudio ? data.audioMutedByHost : data.videoMutedByHost;
+    const mediaName = isAudio ? "microphone" : "camera";
+    const MediaName = isAudio ? "Microphone" : "Camera";
+    const isHost = user?.id === data.hostId;
+
+    let title;
+    let message;
+
+    if (isMuted) {
+      title = `${MediaName} ${isAudio ? "muted" : "turned off"}`;
+      message = isHost
+        ? isAudio
+          ? `You muted ${userName}'s ${mediaName}.`
+          : `You turned off ${userName}'s ${mediaName}.`
+        : isAudio
+          ? `The host muted ${userName}'s ${mediaName}.`
+          : `The host turned off ${userName}'s ${mediaName}.`;
+    } else {
+      title = `${MediaName} allowed`;
+      message = isHost
+        ? isAudio
+          ? `You allowed ${userName} to unmute their ${mediaName}.`
+          : `You allowed ${userName} to turn their ${mediaName} back on.`
+        : isAudio
+          ? `The host allowed ${userName} to unmute their ${mediaName}.`
+          : `The host allowed ${userName} to turn their ${mediaName} back on.`;
+    }
+
+    addNotification({
+      type: isMuted ? "moderation" : "success",
+      title,
+      message,
+      timestamp: Date.now(),
+    });
+  }
+
+  handleKickedFromCall(data) {
+    console.log("👢 Kicked from call:", data);
+    const { addNotification } = useStore.getState();
+
+    addNotification({
+      type: "warning",
+      title: "Removed by host",
+      message: "You were removed from the room by the host and can't rejoin.",
+      timestamp: Date.now(),
+    });
+  }
+
+  handleUserKickedFromCall(data) {
+    console.log("👢 User kicked from call:", data);
+    const { addNotification, members, user } = useStore.getState();
+
+    const member = members.find((item) => item.id === data.userId);
+    const userName = member ? member.name : `User ${data.userId}`;
+    const isHost = user?.id === data.hostId;
+
+    addNotification({
+      type: "moderation",
+      title: "User kicked",
+      message: isHost
+        ? `You kicked ${userName} from the room.`
+        : `${userName} was kicked from the room by the host.`,
+      timestamp: Date.now(),
+    });
   }
 
   // Simulcast event handlers
@@ -842,6 +921,8 @@ class RoomManager {
         feedType: publisher.feedType,
         audioEnabled: publisher.audio,
         videoEnabled: publisher.video,
+        audioMutedByHost: publisher.audioMutedByHost ?? false,
+        videoMutedByHost: publisher.videoMutedByHost ?? false,
         handRaised: publisher.handRaised,
         simulcastEnabled: publisher.simulcastEnabled,
         simulcastResolutions: publisher.simulcastResolutions,
@@ -875,6 +956,8 @@ class RoomManager {
       feedType: publisherData.feedType || "camera",
       audioEnabled: publisherData.audio !== false, // Use audio property, default to true
       videoEnabled: publisherData.video !== false, // Use video property, default to true
+      audioMutedByHost: publisherData.audioMutedByHost ?? false,
+      videoMutedByHost: publisherData.videoMutedByHost ?? false,
       handRaised: publisherData.handRaised || false,
       simulcastEnabled: publisherData.simulcastEnabled || false,
       simulcastResolutions: publisherData.simulcastResolutions || null,
@@ -1023,6 +1106,8 @@ class RoomManager {
         feedType: feedType,
         audioEnabled: feed.audio,
         videoEnabled: feed.video,
+        audioMutedByHost: feed.audioMutedByHost ?? false,
+        videoMutedByHost: feed.videoMutedByHost ?? false,
         handRaised: feed.handRaised,
         simulcastEnabled: feed.simulcastEnabled,
         simulcastResolutions: feed.simulcastResolutions,
@@ -1183,8 +1268,12 @@ class RoomManager {
     return this.sendMessage(EVENTS.LOWER_HAND, { feedId });
   }
 
-  moderateFeed(feedId, action) {
-    return this.sendMessage(EVENTS.MODERATE_FEED, { feedId, action });
+  moderateUserMedia(userId, mediaType, muted) {
+    return this.sendMessage(EVENTS.MODERATE_USER_MEDIA, { userId, mediaType, muted });
+  }
+
+  kickUser(userId) {
+    return this.sendMessage(EVENTS.KICK_USER, { userId });
   }
 
   // Simulcast configuration methods
