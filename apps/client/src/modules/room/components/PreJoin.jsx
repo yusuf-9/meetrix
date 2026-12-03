@@ -21,6 +21,7 @@ import { goHome } from "../utils";
 import { cn } from "../../../lib/cn";
 
 const useDummyFeed = new URLSearchParams(window.location.search).has("useDummyVideoFeed");
+const autoJoin = new URLSearchParams(window.location.search).has("auto_join");
 
 async function getDummyVideoStream() {
   const video = document.createElement("video");
@@ -75,6 +76,7 @@ export function PreJoin() {
 
   const videoRef = useRef(null);
   const requestedRef = useRef(false);
+  const autoJoinTriggeredRef = useRef(false);
 
   const requestCameraAccess = useCallback(async () => {
     setIsRequesting(true);
@@ -157,6 +159,12 @@ export function PreJoin() {
     user?.id,
     videoEnabled,
   ]);
+
+  useEffect(() => {
+    if (!autoJoin || !streamLoaded || autoJoinTriggeredRef.current) return;
+    autoJoinTriggeredRef.current = true;
+    handleJoin();
+  }, [handleJoin, streamLoaded]);
 
   const membersInCall = members.filter((member) => member.joinedCall);
   const joinError = conferenceState.joinRequestState.error;

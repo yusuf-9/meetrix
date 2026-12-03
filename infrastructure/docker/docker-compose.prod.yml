@@ -51,6 +51,12 @@ services:
     image: canyan/janus-gateway:latest
     container_name: meetrix-janus
     restart: unless-stopped
+    # libwebsockets sizes its fd table from RLIMIT_NOFILE; Docker's default
+    # can prevent context creation.
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     ports:
       - "8088:8088"
       - "8188:8188"
@@ -58,6 +64,7 @@ services:
       - "10000-10200:10000-10200/udp"
     volumes:
       - ./infrastructure/janus/janus.jcfg:/usr/local/etc/janus/janus.jcfg:ro
+      - ./infrastructure/janus/janus.transport.websockets.jcfg:/usr/local/etc/janus/janus.transport.websockets.jcfg:ro
     networks:
       - app-network
 

@@ -38,6 +38,7 @@ RUN pnpm install --filter media-server-ws... --prod --frozen-lockfile --ignore-s
 
 COPY --from=build /app/packages/shared/dist ./packages/shared/dist
 COPY --from=build /app/apps/server/dist ./apps/server/dist
+COPY --from=build /app/apps/server/src/lib ./apps/server/dist/lib
 COPY --from=build /app/apps/server/public ./apps/server/public
 COPY --from=build /app/apps/server/start-production.sh ./apps/server/start-production.sh
 COPY --from=build /app/apps/server/healthcheck.js ./apps/server/healthcheck.js

@@ -16,3 +16,4 @@ apps/server/public/
 # Runtime data
 apps/server/upload/
 apps/server/processed/
+apps/test/
